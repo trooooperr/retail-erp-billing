@@ -48,9 +48,6 @@ export default function Sidebar({
               <p className="text-sm font-semibold text-white truncate">
                 {businessName || 'My Business'}
               </p>
-              <p className="text-xs text-slate-400 truncate">
-                {businessPhone || 'GST Billing'}
-              </p>
             </div>
           </div>
           {onCloseMobile && (
