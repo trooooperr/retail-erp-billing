@@ -65,6 +65,15 @@ const settingsSchema = new mongoose.Schema(
       default: 1001,
       min: 1,
     },
+    lastInvoiceDate: {
+      type: String,
+      default: '',
+    },
+    dailyResetStartNumber: {
+      type: Number,
+      default: 1001,
+      min: 1,
+    },
     invoiceNumberPadding: {
       type: Number,
       default: 4,

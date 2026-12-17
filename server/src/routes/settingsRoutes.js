@@ -4,9 +4,26 @@ import { sendTestEmail } from '../services/emailService.js';
 
 const router = express.Router();
 
+function getTodayIST() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
 router.get('/', async (req, res, next) => {
   try {
-    const settings = await getOrCreateSettings();
+    let settings = await getOrCreateSettings();
+    const today = getTodayIST();
+    if (settings.lastInvoiceDate && settings.lastInvoiceDate !== today) {
+      settings = await Settings.findOneAndUpdate(
+        { key: 'default' },
+        {
+          $set: {
+            nextInvoiceNumber: settings.dailyResetStartNumber || 1001,
+            lastInvoiceDate: today,
+          },
+        },
+        { new: true }
+      );
+    }
     res.json(settings);
   } catch (err) {
     next(err);

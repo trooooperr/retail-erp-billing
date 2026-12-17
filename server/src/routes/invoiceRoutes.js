@@ -15,6 +15,10 @@ function formatInvoiceNumber(prefix, num, padding) {
   return `${prefix || ''}${padded}`;
 }
 
+function getTodayIST() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
 router.get('/', async (req, res, next) => {
   try {
     const { search = '', limit = 50 } = req.query;
@@ -111,11 +115,24 @@ router.post('/', async (req, res, next) => {
     );
     const amountInWords = amountToIndianWords(grandTotal);
 
-    // Atomically increment invoice number from Settings
-    await getOrCreateSettings();
+    // Reset daily counter if date changed (IST), then atomically increment
+    const currentSettings = await getOrCreateSettings();
+    const today = getTodayIST();
+    if (currentSettings.lastInvoiceDate !== today) {
+      await Settings.updateOne(
+        { key: 'default', lastInvoiceDate: { $ne: today } },
+        {
+          $set: {
+            nextInvoiceNumber: currentSettings.dailyResetStartNumber || 1001,
+            lastInvoiceDate: today,
+          },
+        }
+      );
+    }
+
     const settings = await Settings.findOneAndUpdate(
       { key: 'default' },
-      { $inc: { nextInvoiceNumber: 1 } },
+      { $inc: { nextInvoiceNumber: 1 }, $set: { lastInvoiceDate: today } },
       { new: false }
     );
     const seqNum = settings.nextInvoiceNumber;
