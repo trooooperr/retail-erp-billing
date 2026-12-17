@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Receipt,
   Lock,
   User,
   Mail,
@@ -88,8 +87,8 @@ export default function LoginView({ onAuthenticated }) {
       <div className="w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-900 text-white shadow-sm mb-3">
-            <Receipt className="w-6 h-6" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-900 text-white font-bold text-lg tracking-wider shadow-sm mb-3">
+            DE
           </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Dhairya Enterprises
