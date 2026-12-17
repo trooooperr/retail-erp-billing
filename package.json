@@ -5,7 +5,7 @@
   "description": "Production-grade GST Invoice, Stock Management & Billing Application (MERN)",
   "scripts": {
     "install:server": "npm install --prefix server",
-    "install:client": "npm install --prefix client",
+    "install:client": "npm install --include=dev --prefix client",
     "install:all": "npm run install:server && npm run install:client",
     "build": "npm run install:server && npm run install:client && npm run build --prefix client",
     "start": "node server/src/index.js",
