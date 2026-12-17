@@ -122,7 +122,7 @@ export default function Sidebar({
 
   return (
     <>
-      <aside className="no-print hidden lg:block shrink-0 min-h-screen">
+      <aside className="no-print hidden lg:block shrink-0 sticky top-0 h-screen">
         {content}
       </aside>
 

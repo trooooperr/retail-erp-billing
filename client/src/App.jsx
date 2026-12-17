@@ -98,8 +98,14 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm text-slate-500">
-        Loading workspace...
+      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-slate-900 text-white font-bold text-base tracking-wider flex items-center justify-center shadow-sm animate-pulse">
+          DE
+        </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+          <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+          <span>Loading Dhairya Enterprises...</span>
+        </div>
       </div>
     );
   }

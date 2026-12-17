@@ -14,9 +14,7 @@ router.get('/', async (req, res, next) => {
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
     const [
-      allTimeAgg,
-      todayAgg,
-      monthAgg,
+      invoiceSummaryAgg,
       dailySales,
       recentInvoices,
       totalDealers,
@@ -26,30 +24,18 @@ router.get('/', async (req, res, next) => {
     ] = await Promise.all([
       Invoice.aggregate([
         {
-          $group: {
-            _id: null,
-            totalSales: { $sum: '$grandTotal' },
-            count: { $sum: 1 },
-          },
-        },
-      ]),
-      Invoice.aggregate([
-        { $match: { invoiceDate: { $gte: startOfToday } } },
-        {
-          $group: {
-            _id: null,
-            totalSales: { $sum: '$grandTotal' },
-            count: { $sum: 1 },
-          },
-        },
-      ]),
-      Invoice.aggregate([
-        { $match: { invoiceDate: { $gte: startOfMonth } } },
-        {
-          $group: {
-            _id: null,
-            totalSales: { $sum: '$grandTotal' },
-            count: { $sum: 1 },
+          $facet: {
+            allTime: [
+              { $group: { _id: null, totalSales: { $sum: '$grandTotal' }, count: { $sum: 1 } } },
+            ],
+            today: [
+              { $match: { invoiceDate: { $gte: startOfToday } } },
+              { $group: { _id: null, totalSales: { $sum: '$grandTotal' }, count: { $sum: 1 } } },
+            ],
+            month: [
+              { $match: { invoiceDate: { $gte: startOfMonth } } },
+              { $group: { _id: null, totalSales: { $sum: '$grandTotal' }, count: { $sum: 1 } } },
+            ],
           },
         },
       ]),
@@ -94,6 +80,11 @@ router.get('/', async (req, res, next) => {
         { $limit: 30 },
       ]),
     ]);
+
+    const facet = invoiceSummaryAgg[0] || {};
+    const allTimeAgg = facet.allTime || [];
+    const todayAgg = facet.today || [];
+    const monthAgg = facet.month || [];
 
     res.json({
       summary: {

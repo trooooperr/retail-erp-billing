@@ -101,7 +101,27 @@ export default function SettingsView({ user, onUserUpdated, onSettingsUpdated })
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading settings...</div>;
+    return (
+      <div className="w-full space-y-6 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-6 w-56 bg-slate-200 rounded-lg" />
+          <div className="h-4 w-80 bg-slate-200/70 rounded-lg" />
+        </div>
+        {[1, 2, 3].map((c) => (
+          <div
+            key={c}
+            className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+          >
+            <div className="h-4 w-48 bg-slate-200 rounded" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="h-10 bg-slate-100 rounded-lg" />
+              <div className="h-10 bg-slate-100 rounded-lg" />
+            </div>
+            <div className="h-16 bg-slate-100 rounded-lg" />
+          </div>
+        ))}
+      </div>
+    );
   }
 
   return (
