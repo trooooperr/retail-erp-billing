@@ -28,7 +28,7 @@ const settingsSchema = new mongoose.Schema(
     },
     fssaiNumber: {
       type: String,
-      default: '12722031000802',
+      default: '22726626000248',
       trim: true,
       validate: {
         validator: (v) => !v || /^\d{14}$/.test(v),
