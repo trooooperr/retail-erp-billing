@@ -31,10 +31,14 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
     .map((l) => l.trim())
     .filter(Boolean);
 
+  // Add subtle filler rows when fewer than 10 items so the A4 bill has balanced proportions
+  const minRows = 10;
+  const fillerCount = Math.max(0, minRows - invoice.items.length);
+
   return (
     <div className="space-y-4">
       {/* Screen-only Action Bar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-900"
@@ -58,48 +62,38 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
 
       {/* Responsive Scroll Wrapper on Mobile, Exact A4 on Print */}
       <div className="overflow-x-auto pb-4 print:overflow-visible print:pb-0">
-        <div className="print-only-container bg-white border border-slate-300 shadow-sm mx-auto w-[210mm] min-w-[210mm] p-4 print:w-full print:min-w-0 print:max-w-full print:p-0 print:border-0 print:shadow-none text-black text-[11px] leading-snug">
+        <div
+          className="print-only-container bg-white border border-slate-300 shadow-sm mx-auto w-[210mm] min-w-[210mm] p-4 print:w-full print:min-w-0 print:max-w-full print:p-0 print:border-0 print:shadow-none text-black text-[11px] leading-snug"
+          style={{ fontFamily: "'Times New Roman', Georgia, serif" }}
+        >
           {/* Outer Invoice Frame */}
-          <div className="border border-black">
+          <div className="border-[1.5px] border-black">
             {/* Top Section: Business Details (Left) & Dealer Details (Right) */}
             <div className="grid grid-cols-2 border-b border-black">
-              {/* Left: Personal Business Details */}
-              <div className="p-2.5 border-r border-black space-y-0.5">
-                <div className="text-base font-bold uppercase tracking-wide">
-                  {biz.businessName}
+              {/* Left: Business Name, Address, Phone */}
+              <div className="p-2.5 border-r border-black flex flex-col justify-between space-y-1">
+                <div>
+                  <div className="text-[15px] font-bold uppercase tracking-wide">
+                    {biz.businessName}
+                  </div>
+                  <div className="text-[11px] uppercase whitespace-pre-line mt-0.5 leading-tight">
+                    {biz.businessAddress}
+                  </div>
                 </div>
-                <div className="text-[11px] uppercase whitespace-pre-line">
-                  {biz.businessAddress}
-                </div>
-                <div className="text-[11px]">
+                <div className="text-[11px] pt-1">
                   <span className="font-semibold">Phone :</span> {biz.businessPhone}
                 </div>
-                {biz.fssaiNumber && (
-                  <div className="text-[11px]">
-                    <span className="font-semibold">FSSAI NO :</span> {biz.fssaiNumber}
-                  </div>
-                )}
-                {biz.businessEmail && (
-                  <div className="text-[11px]">
-                    <span className="font-semibold">E-Mail :</span> {biz.businessEmail}
-                  </div>
-                )}
-                {biz.gstNumber && (
-                  <div className="text-[11px]">
-                    <span className="font-semibold">GSTIN :</span> {biz.gstNumber}
-                  </div>
-                )}
               </div>
 
               {/* Right: Dealer (Buyer) Details */}
               <div className="p-2.5 space-y-0.5">
-                <div className="text-sm font-bold uppercase">{dealer.name}</div>
+                <div className="text-[13px] font-bold uppercase">{dealer.name}</div>
                 {dealer.address && (
-                  <div className="text-[11px] uppercase whitespace-pre-line">
+                  <div className="text-[11px] uppercase whitespace-pre-line leading-tight">
                     {dealer.address}
                   </div>
                 )}
-                <div className="text-[11px]">
+                <div className="text-[11px] pt-0.5">
                   <span className="font-semibold">Ph. No. :</span> {dealer.phone || '—'}
                 </div>
                 <div className="text-[11px]">
@@ -108,20 +102,38 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
               </div>
             </div>
 
-            {/* Banner Row: GST INVOICE + Invoice No + Date/Time + Due Date */}
-            <div className="grid grid-cols-12 border-b border-black bg-slate-50">
-              <div className="col-span-5 flex items-center justify-center border-r border-black py-1.5">
-                <span className="text-base font-bold tracking-wider uppercase">
+            {/* Middle Strip: FSSAI / Email / GSTIN (Left) + GST INVOICE (Center) + Invoice No / Date / Due Date (Right) */}
+            <div className="grid grid-cols-12 border-b border-black bg-slate-100/80">
+              <div className="col-span-4 px-2.5 py-1.5 border-r border-black text-[10px] space-y-0.5">
+                {biz.fssaiNumber && (
+                  <div>
+                    <span className="font-semibold">FSSAI NO-</span>
+                    {biz.fssaiNumber}
+                  </div>
+                )}
+                {biz.businessEmail && (
+                  <div className="truncate">
+                    <span className="font-semibold">E-Mail :</span> {biz.businessEmail}
+                  </div>
+                )}
+                {biz.gstNumber && (
+                  <div>
+                    <span className="font-semibold">GSTIN :</span> {biz.gstNumber}
+                  </div>
+                )}
+              </div>
+
+              <div className="col-span-4 flex items-center justify-center border-r border-black py-1.5">
+                <span className="text-[16px] font-bold tracking-widest uppercase">
                   GST INVOICE
                 </span>
               </div>
-              <div className="col-span-3 px-2.5 py-1.5 border-r border-black flex flex-col justify-center">
-                <div className="text-[11px]">
+
+              <div className="col-span-4 px-2.5 py-1.5 text-[10.5px] space-y-0.5">
+                <div>
                   <span className="font-semibold">Invoice No. :</span>{' '}
                   <span className="font-bold">{invoice.invoiceNumber}</span>
                 </div>
-              </div>
-              <div className="col-span-4 px-2.5 py-1.5 text-[11px] space-y-0.5">
                 <div>
                   <span className="font-semibold">Date &amp; Time :</span>{' '}
                   {formatDateTime(invoice.invoiceDate)}
@@ -134,96 +146,114 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
             </div>
 
             {/* Line Items Table */}
-            <table className="w-full border-collapse text-[11px]">
+            <table className="w-full border-collapse text-[10.5px]">
               <thead>
-                <tr className="border-b border-black bg-slate-50 font-bold">
-                  <th className="py-1.5 px-1.5 border-r border-black text-center w-8">
+                <tr className="border-b border-black bg-slate-100/80 font-bold">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[5%]">
                     Sn.
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-center w-14">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[8%]">
                     Qty.
                   </th>
                   {showFreeColumn && (
-                    <th className="py-1.5 px-1.5 border-r border-black text-center w-12">
+                    <th className="py-1.5 px-1 border-r border-black text-center w-[6%]">
                       FREE
                     </th>
                   )}
                   <th className="py-1.5 px-2 border-r border-black text-left">
                     Product
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-right w-14">
+                  <th className="py-1.5 px-1 border-r border-black text-right w-[8%]">
                     MRP
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-center w-20">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[11%]">
                     HSN
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-right w-16">
+                  <th className="py-1.5 px-1 border-r border-black text-right w-[9%]">
                     Rate
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-right w-12">
-                    Dis%
+                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
+                    Dis
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-right w-12">
+                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
                     SGST
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-right w-12">
+                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
                     CGST
                   </th>
-                  <th className="py-1.5 px-1.5 text-right w-20">Amount</th>
+                  <th className="py-1.5 px-1.5 text-right w-[11%]">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {invoice.items.map((line, index) => (
-                  <tr key={index} className="border-b border-slate-300">
-                    <td className="py-1.5 px-1.5 border-r border-black text-center">
+                  <tr key={index}>
+                    <td className="py-1 px-1 border-r border-black text-center">
                       {index + 1}.
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-center font-semibold tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center font-semibold tabular-nums">
                       {line.qty} {line.unit}
                     </td>
                     {showFreeColumn && (
-                      <td className="py-1.5 px-1.5 border-r border-black text-center tabular-nums">
+                      <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                         {Number(line.free || 0) > 0 ? Number(line.free) : ''}
                       </td>
                     )}
-                    <td className="py-1.5 px-2 border-r border-black font-medium uppercase">
+                    <td className="py-1 px-2 border-r border-black font-medium uppercase">
                       {line.name}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {formatCurrency(line.mrp)}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-center font-mono">
+                    <td className="py-1 px-1 border-r border-black text-center font-mono text-[10px]">
                       {line.hsn || ''}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {formatCurrency(line.appliedRate)}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {Number(line.discountPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {Number(line.sgstPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {Number(line.cgstPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1.5 px-1.5 text-right font-semibold tabular-nums">
+                    <td className="py-1 px-1.5 text-right font-semibold tabular-nums">
                       {formatCurrency(line.lineTotal)}
                     </td>
+                  </tr>
+                ))}
+                {/* Filler rows for clean vertical column lines */}
+                {Array.from({ length: fillerCount }).map((_, idx) => (
+                  <tr key={`filler-${idx}`} className="h-5">
+                    <td className="border-r border-black">&nbsp;</td>
+                    <td className="border-r border-black"></td>
+                    {showFreeColumn && <td className="border-r border-black"></td>}
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td className="border-r border-black"></td>
+                    <td></td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            {/* Bottom Section: Left = Words + Terms, Right = SubTotal / SGST / CGST / Grand Total */}
+            {/* Bottom Summary: Left = Words + Terms, Right = SubTotal / SGST / CGST / Grand Total */}
             <div className="grid grid-cols-12 border-t border-black break-inside-avoid">
               {/* Left Side */}
               <div className="col-span-7 border-r border-black flex flex-col justify-between">
-                <div className="p-2.5 border-b border-black text-[11px] font-medium italic">
+                <div className="px-2.5 py-2 border-b border-black text-[11px] font-medium italic">
                   {invoice.amountInWords}
                 </div>
-                <div className="p-2.5 text-[11px]">
-                  <div className="font-bold underline mb-1">Terms &amp; Conditions</div>
+                <div className="px-2.5 py-2 text-[11px]">
+                  <div className="font-bold italic underline mb-1">
+                    Terms &amp; Conditions
+                  </div>
                   {termsLines.length > 0 ? (
                     <ul className="space-y-0.5 text-[10px]">
                       {termsLines.map((line, i) => (
@@ -236,9 +266,9 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
                 </div>
               </div>
 
-              {/* Right Side: ONLY Sub Total, SGST Payable, CGST Payable, Grand Total */}
+              {/* Right Side: Sub Total, SGST Payable, CGST Payable, Grand Total */}
               <div className="col-span-5 flex flex-col justify-between">
-                <div className="p-2.5 space-y-1.5 text-[11px]">
+                <div className="px-2.5 py-2 space-y-1 text-[11px]">
                   <div className="flex justify-between">
                     <span className="font-semibold">SUB TOTAL</span>
                     <span className="tabular-nums font-medium">
@@ -259,7 +289,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
                   </div>
                 </div>
 
-                <div className="border-t border-black px-2.5 py-2 bg-slate-50 flex justify-between items-center text-[13px] font-bold">
+                <div className="border-t border-black px-2.5 py-2 bg-slate-100/80 flex justify-between items-center text-[13px] font-bold">
                   <span>GRAND TOTAL</span>
                   <span className="tabular-nums">
                     ₹ {formatCurrency(invoice.grandTotal)}
@@ -270,8 +300,8 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
 
             {/* Signature Footer */}
             <div className="grid grid-cols-2 border-t border-black text-[11px] pt-8 pb-2 px-3 break-inside-avoid">
-              <div className="font-semibold">Receiver&apos;s Signature</div>
-              <div className="text-right font-semibold uppercase">
+              <div className="font-bold">Receiver</div>
+              <div className="text-right font-bold uppercase">
                 For {biz.businessName}
               </div>
             </div>
