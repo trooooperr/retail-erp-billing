@@ -120,3 +120,37 @@ export async function sendTestEmail() {
 
   return { sent: true, recipient };
 }
+
+export async function sendPasswordResetOtpEmail({ toEmail, username, otp }) {
+  const transporter = createTransporter();
+  if (!transporter) {
+    throw new Error(
+      'Email service (SMTP_HOST, SMTP_USER, SMTP_PASS) is not configured on the server.'
+    );
+  }
+
+  const settings = await getOrCreateSettings();
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+
+  await transporter.sendMail({
+    from,
+    to: toEmail,
+    subject: `Password Reset OTP — ${settings.businessName}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#0f172a;">
+        <h2 style="margin-bottom:8px;">Password Reset Request</h2>
+        <p style="font-size:14px;color:#475569;">
+          Use the following 6-digit OTP to reset the password for account <strong>${username}</strong>:
+        </p>
+        <div style="margin:20px 0;padding:14px 20px;background:#f1f5f9;border-radius:8px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:6px;color:#0f172a;">
+          ${otp}
+        </div>
+        <p style="font-size:12px;color:#64748b;">
+          This OTP expires in 15 minutes. If you did not request a password reset, you can safely ignore this email.
+        </p>
+      </div>
+    `,
+  });
+
+  return { sent: true };
+}

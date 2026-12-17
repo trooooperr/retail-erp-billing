@@ -191,7 +191,11 @@ export default function App() {
         {activeTab === 'items' && <ItemsView />}
         {activeTab === 'stock' && <StockView />}
         {activeTab === 'settings' && (
-          <SettingsView onSettingsUpdated={(s) => setSettings(s)} />
+          <SettingsView
+            user={user}
+            onUserUpdated={(u) => setUser(u)}
+            onSettingsUpdated={(s) => setSettings(s)}
+          />
         )}
       </main>
     </div>

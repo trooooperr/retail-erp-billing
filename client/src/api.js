@@ -40,14 +40,17 @@ async function request(path, options = {}) {
 
 export const api = {
   // Auth
-  getAuthStatus: () => request('/auth/status'),
-  register: (payload) =>
-    request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me'),
+  updateProfile: (payload) =>
+    request('/auth/profile', { method: 'PUT', body: JSON.stringify(payload) }),
   changePassword: (payload) =>
     request('/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
+  forgotPassword: (payload) =>
+    request('/auth/forgot-password', { method: 'POST', body: JSON.stringify(payload) }),
+  resetPassword: (payload) =>
+    request('/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Settings
   getSettings: () => request('/settings'),

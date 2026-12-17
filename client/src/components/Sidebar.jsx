@@ -106,7 +106,9 @@ export default function Sidebar({
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-800/50">
             <div className="min-w-0">
               <p className="text-xs font-medium text-white truncate">{user.name}</p>
-              <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+              <p className="text-[11px] text-slate-400 truncate">
+                @{user.username || user.email}
+              </p>
             </div>
             <button
               onClick={onLogout}

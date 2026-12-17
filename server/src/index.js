@@ -14,6 +14,8 @@ import invoiceRoutes from './routes/invoiceRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import { requireAuth } from './middleware/authMiddleware.js';
+import { User } from './models/User.js';
+import { hashPassword } from './services/authService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,8 +75,39 @@ app.use((err, req, res, next) => {
   });
 });
 
+async function ensureAdminUser() {
+  const envUsername = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  const envEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
+  const envPassword = process.env.ADMIN_PASSWORD || '';
+
+  const users = await User.find();
+  if (users.length === 0) {
+    if (envPassword) {
+      await User.create({
+        name: envUsername,
+        username: envUsername,
+        email: envEmail,
+        passwordHash: hashPassword(envPassword),
+        role: 'admin',
+      });
+      console.log(`Seeded default admin user (${envUsername}) from environment.`);
+    }
+    return;
+  }
+
+  // Backfill username for any legacy user created before username field existed
+  for (const u of users) {
+    if (!u.username) {
+      u.username = envUsername || u.email.split('@')[0];
+      await u.save();
+      console.log(`Backfilled username '${u.username}' for existing user ${u.email}.`);
+    }
+  }
+}
+
 connectDB()
-  .then(() => {
+  .then(async () => {
+    await ensureAdminUser();
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });
