@@ -92,7 +92,7 @@ export default function LoginView({ onAuthenticated }) {
             <Receipt className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            GST Billing &amp; Stock
+            Dhairya Enterprises
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             {mode === 'login' && 'Sign in with your username and password'}
