@@ -19,7 +19,37 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
 
   // Invoice header
   const [dueDate, setDueDate] = useState('');
+  const [dueDays, setDueDays] = useState('');
   const [nowTime, setNowTime] = useState(new Date());
+
+  function handleDueDaysChange(val) {
+    const clean = val.replace(/\D/g, '');
+    setDueDays(clean);
+    if (clean === '') {
+      setDueDate('');
+      return;
+    }
+    const days = Number(clean);
+    const target = new Date();
+    target.setDate(target.getDate() + days);
+    const yyyy = target.getFullYear();
+    const mm = String(target.getMonth() + 1).padStart(2, '0');
+    const dd = String(target.getDate()).padStart(2, '0');
+    setDueDate(`${yyyy}-${mm}-${dd}`);
+  }
+
+  function handleDueDateChange(val) {
+    setDueDate(val);
+    if (!val) {
+      setDueDays('');
+      return;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const picked = new Date(`${val}T00:00:00`);
+    const diffDays = Math.round((picked - today) / (1000 * 60 * 60 * 24));
+    setDueDays(diffDays >= 0 ? String(diffDays) : '');
+  }
 
   // Line items
   const [lines, setLines] = useState([]);
@@ -274,7 +304,7 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Invoice Details
           </h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
                 Invoice Number (Auto)
@@ -288,12 +318,25 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Due Date (Optional)
+                Due in (Days)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={dueDays}
+                onChange={(e) => handleDueDaysChange(e.target.value)}
+                placeholder="e.g. 7, 15, 30"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Due Date (Calendar)
               </label>
               <input
                 type="date"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={(e) => handleDueDateChange(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -311,7 +354,7 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
           <h2 className="text-sm font-semibold text-slate-900">Invoice Items</h2>
 
           {/* Product Search Dropdown */}
-          <div className="relative w-full sm:w-96">
+          <div className="relative w-full sm:w-[540px] lg:w-[640px]">
             <div className="flex items-center gap-2 border border-blue-300 bg-blue-50/40 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500">
               <Plus className="w-4 h-4 text-blue-600" />
               <input
@@ -341,13 +384,13 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
                       onClick={() => addProductLine(it)}
                       className="w-full text-left px-4 py-2.5 hover:bg-blue-50 flex items-center justify-between gap-2"
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">
+                      <div className="min-w-0 flex-1 pr-2">
+                        <p className="text-sm font-medium text-slate-900 break-words">
                           {it.name}
                         </p>
-                        <p className="text-xs text-slate-500">
-                          HSN: {it.hsn} • MRP: ₹{it.mrp} • {it.piecesPerBox} P/Box • GST:{' '}
-                          {it.gstRate}%
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {it.hsn ? `HSN: ${it.hsn} • ` : ''}MRP: ₹{it.mrp} •{' '}
+                          {it.piecesPerBox} P/Box • GST: {it.gstRate}%
                         </p>
                       </div>
                       <div className="text-right shrink-0">
