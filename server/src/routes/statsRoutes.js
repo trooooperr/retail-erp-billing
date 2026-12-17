@@ -112,6 +112,104 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/report', async (req, res, next) => {
+  try {
+    const { range = 'week', fromDate = '', toDate = '' } = req.query;
+    const now = new Date();
+    const todayIST = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+    let start;
+    let end = new Date(`${todayIST}T23:59:59.999+05:30`);
+
+    if (range === 'custom' && fromDate && toDate) {
+      start = new Date(`${fromDate}T00:00:00.000+05:30`);
+      end = new Date(`${toDate}T23:59:59.999+05:30`);
+    } else if (range === 'month') {
+      const [y, m] = todayIST.split('-');
+      start = new Date(`${y}-${m}-01T00:00:00.000+05:30`);
+    } else {
+      // Default: last 7 days (week)
+      const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+      const weekAgoIST = weekAgo.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      start = new Date(`${weekAgoIST}T00:00:00.000+05:30`);
+    }
+
+    const matchStage = { invoiceDate: { $gte: start, $lte: end } };
+
+    const [totalsAgg, dailyBreakdown, dealerBreakdown] = await Promise.all([
+      Invoice.aggregate([
+        { $match: matchStage },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: '$grandTotal' },
+            totalSubTotal: { $sum: '$subTotal' },
+            totalSgst: { $sum: '$sgstPayable' },
+            totalCgst: { $sum: '$cgstPayable' },
+            invoiceCount: { $sum: 1 },
+          },
+        },
+      ]),
+      Invoice.aggregate([
+        { $match: matchStage },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: '$invoiceDate',
+                timezone: 'Asia/Kolkata',
+              },
+            },
+            sales: { $sum: '$grandTotal' },
+            invoices: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: -1 } },
+      ]),
+      Invoice.aggregate([
+        { $match: matchStage },
+        {
+          $group: {
+            _id: '$dealer.name',
+            sales: { $sum: '$grandTotal' },
+            invoices: { $sum: 1 },
+          },
+        },
+        { $sort: { sales: -1 } },
+        { $limit: 10 },
+      ]),
+    ]);
+
+    const t = totalsAgg[0] || {
+      totalSales: 0,
+      totalSubTotal: 0,
+      totalSgst: 0,
+      totalCgst: 0,
+      invoiceCount: 0,
+    };
+
+    res.json({
+      range,
+      startDate: start,
+      endDate: end,
+      totals: t,
+      dailyBreakdown: dailyBreakdown.map((d) => ({
+        date: d._id,
+        sales: d.sales,
+        invoices: d.invoices,
+      })),
+      dealerBreakdown: dealerBreakdown.map((d) => ({
+        dealerName: d._id || 'Unknown',
+        sales: d.sales,
+        invoices: d.invoices,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/stock-logs', async (req, res, next) => {
   try {
     const { type, date, limit = 100 } = req.query;

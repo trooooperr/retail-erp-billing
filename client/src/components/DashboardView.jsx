@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Printer,
   RefreshCw,
+  CalendarRange,
 } from 'lucide-react';
 import { api } from '../api';
 import { formatCurrency, formatDateTime, formatStock } from '../utils/format';
@@ -15,12 +16,23 @@ export default function DashboardView({ onNavigate, onViewInvoice }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Sales Report state
+  const [reportRange, setReportRange] = useState('week'); // 'week' | 'month' | 'custom'
+  const [reportFrom, setReportFrom] = useState('');
+  const [reportTo, setReportTo] = useState('');
+  const [report, setReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+
   async function loadStats() {
     try {
       setLoading(true);
       setError('');
-      const data = await api.getStats();
-      setStats(data);
+      const [statsData, reportData] = await Promise.all([
+        api.getStats(),
+        api.getSalesReport({ range: reportRange, fromDate: reportFrom, toDate: reportTo }),
+      ]);
+      setStats(statsData);
+      setReport(reportData);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -28,9 +40,28 @@ export default function DashboardView({ onNavigate, onViewInvoice }) {
     }
   }
 
+  async function loadReport(range = reportRange, fromDate = reportFrom, toDate = reportTo) {
+    if (range === 'custom' && (!fromDate || !toDate)) return;
+    try {
+      setReportLoading(true);
+      const data = await api.getSalesReport({ range, fromDate, toDate });
+      setReport(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setReportLoading(false);
+    }
+  }
+
   useEffect(() => {
     loadStats();
   }, []);
+
+  useEffect(() => {
+    if (reportRange !== 'custom' || (reportFrom && reportTo)) {
+      loadReport(reportRange, reportFrom, reportTo);
+    }
+  }, [reportRange, reportFrom, reportTo]);
 
   if (loading) {
     return (
@@ -349,6 +380,162 @@ export default function DashboardView({ onNavigate, onViewInvoice }) {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Sales Report Section (Week / Month / Custom Date Range) */}
+      <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden shadow-sm">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CalendarRange className="w-4 h-4 text-blue-600" />
+            <h2 className="text-sm font-semibold text-slate-900">
+              Sales Report
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+              {[
+                { id: 'week', label: 'This Week' },
+                { id: 'month', label: 'This Month' },
+                { id: 'custom', label: 'Custom Range' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setReportRange(opt.id)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                    reportRange === opt.id
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {reportRange === 'custom' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={reportFrom}
+                  onChange={(e) => setReportFrom(e.target.value)}
+                  className="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <span className="text-xs text-slate-400">to</span>
+                <input
+                  type="date"
+                  value={reportTo}
+                  onChange={(e) => setReportTo(e.target.value)}
+                  className="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {reportLoading ? (
+            <div className="text-xs text-slate-400 py-6 text-center">
+              Loading sales report...
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">
+                    Total Sales
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                    ₹{formatCurrency(report?.totals?.totalSales)}
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">
+                    Invoices Count
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                    {report?.totals?.invoiceCount || 0}
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">
+                    Taxable (Excl. GST)
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                    ₹{formatCurrency(report?.totals?.totalSubTotal)}
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">
+                    Total GST (SGST+CGST)
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                    ₹{formatCurrency((report?.totals?.totalSgst || 0) + (report?.totals?.totalCgst || 0))}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
+                    Day-wise Sales Breakdown
+                  </div>
+                  <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                    {!report?.dailyBreakdown?.length ? (
+                      <p className="px-4 py-5 text-center text-xs text-slate-400">
+                        No sales in this period.
+                      </p>
+                    ) : (
+                      report.dailyBreakdown.map((d) => (
+                        <div
+                          key={d.date}
+                          className="px-4 py-2.5 flex items-center justify-between text-xs"
+                        >
+                          <span className="font-medium text-slate-700">{d.date}</span>
+                          <span className="text-slate-500">{d.invoices} bill(s)</span>
+                          <span className="font-semibold text-slate-900 tabular-nums">
+                            ₹{formatCurrency(d.sales)}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
+                    Top Dealers in Selected Period
+                  </div>
+                  <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                    {!report?.dealerBreakdown?.length ? (
+                      <p className="px-4 py-5 text-center text-xs text-slate-400">
+                        No dealer sales in this period.
+                      </p>
+                    ) : (
+                      report.dealerBreakdown.map((d) => (
+                        <div
+                          key={d.dealerName}
+                          className="px-4 py-2.5 flex items-center justify-between text-xs gap-2"
+                        >
+                          <span className="font-medium text-slate-700 truncate">
+                            {d.dealerName}
+                          </span>
+                          <span className="text-slate-500 shrink-0">
+                            {d.invoices} bill(s)
+                          </span>
+                          <span className="font-semibold text-slate-900 tabular-nums shrink-0">
+                            ₹{formatCurrency(d.sales)}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

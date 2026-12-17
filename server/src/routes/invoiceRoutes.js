@@ -21,15 +21,24 @@ function getTodayIST() {
 
 router.get('/', async (req, res, next) => {
   try {
-    const { search = '', limit = 50 } = req.query;
+    const { search = '', fromDate = '', toDate = '', limit = 100 } = req.query;
     const query = {};
     if (search.trim()) {
       const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$or = [{ invoiceNumber: regex }, { 'dealer.name': regex }];
     }
+    if (fromDate || toDate) {
+      query.invoiceDate = {};
+      if (fromDate) {
+        query.invoiceDate.$gte = new Date(`${fromDate}T00:00:00.000+05:30`);
+      }
+      if (toDate) {
+        query.invoiceDate.$lte = new Date(`${toDate}T23:59:59.999+05:30`);
+      }
+    }
     const invoices = await Invoice.find(query)
       .sort({ invoiceDate: -1, createdAt: -1 })
-      .limit(Math.min(200, Number(limit) || 50))
+      .limit(Math.min(300, Number(limit) || 100))
       .lean();
     res.json(invoices);
   } catch (err) {

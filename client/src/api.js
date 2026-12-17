@@ -79,8 +79,15 @@ export const api = {
     request(`/items/${id}/stock`, { method: 'POST', body: JSON.stringify(payload) }),
 
   // Invoices
-  getInvoices: (search = '') =>
-    request(`/invoices?search=${encodeURIComponent(search)}`),
+  getInvoices: (params = {}) => {
+    if (typeof params === 'string') {
+      return request(`/invoices?search=${encodeURIComponent(params)}`);
+    }
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v))
+    ).toString();
+    return request(`/invoices${qs ? `?${qs}` : ''}`);
+  },
   getInvoice: (id) => request(`/invoices/${id}`),
   createInvoice: (payload) =>
     request('/invoices', { method: 'POST', body: JSON.stringify(payload) }),
@@ -88,6 +95,12 @@ export const api = {
 
   // Stats & Stock Logs
   getStats: () => request('/stats'),
+  getSalesReport: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v))
+    ).toString();
+    return request(`/stats/report${qs ? `?${qs}` : ''}`);
+  },
   getStockLogs: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return request(`/stats/stock-logs${qs ? `?${qs}` : ''}`);
