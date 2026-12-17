@@ -1,9 +1,29 @@
-import React from 'react';
-import { Printer, ArrowLeft } from 'lucide-react';
+import React, { useState } from 'react';
+import { Printer, ArrowLeft, Trash2 } from 'lucide-react';
+import { api } from '../api';
 import { formatCurrency, formatDate, formatDateTime } from '../utils/format';
 
-export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
+export default function InvoicePrintView({ invoice, liveSettings, onBack, onDeleted }) {
+  const [deleting, setDeleting] = useState(false);
   if (!invoice) return null;
+
+  async function handleDelete() {
+    if (
+      !window.confirm(
+        `Delete invoice ${invoice.invoiceNumber}? This will restore the deducted stock back to inventory.`
+      )
+    ) {
+      return;
+    }
+    try {
+      setDeleting(true);
+      await api.deleteInvoice(invoice._id);
+      if (onDeleted) onDeleted();
+    } catch (err) {
+      alert(err.message);
+      setDeleting(false);
+    }
+  }
 
   const biz = {
     businessName:
@@ -50,6 +70,15 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
           <span className="text-xs text-slate-500 hidden sm:inline">
             Invoice <strong>{invoice.invoiceNumber}</strong>
           </span>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-medium rounded-lg disabled:opacity-50"
+          >
+            <Trash2 className="w-4 h-4" />
+            {deleting ? 'Deleting...' : 'Delete Bill'}
+          </button>
           <button
             onClick={() => window.print()}
             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm"

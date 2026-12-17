@@ -185,6 +185,7 @@ export default function App() {
             invoice={printingInvoice}
             liveSettings={settings}
             onBack={() => handleNavigate('invoices')}
+            onDeleted={() => handleNavigate('invoices')}
           />
         )}
         {activeTab === 'dealers' && <DealersView />}
