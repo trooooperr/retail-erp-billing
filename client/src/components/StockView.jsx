@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Minus, RefreshCw } from 'lucide-react';
+import { Plus, Minus, RefreshCw, Search } from 'lucide-react';
 import { api } from '../api';
 import { formatDateTime, formatStock } from '../utils/format';
 
 export default function StockView() {
   const [items, setItems] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [stockSearch, setStockSearch] = useState('');
+  const [logSearch, setLogSearch] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterDate, setFilterDate] = useState('');
   const [loading, setLoading] = useState(true);
@@ -61,6 +63,24 @@ export default function StockView() {
     }
   }
 
+  const filteredItems = items.filter((item) => {
+    const q = stockSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.name.toLowerCase().includes(q) ||
+      (item.hsn || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredLogs = logs.filter((log) => {
+    const q = logSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (log.itemName || '').toLowerCase().includes(q) ||
+      (log.reason || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -84,7 +104,7 @@ export default function StockView() {
       {/* Quick Stock Update Form */}
       <form
         onSubmit={handleStockSubmit}
-        className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-6 gap-3 items-end"
+        className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-6 gap-3 items-end shadow-sm"
       >
         <div className="md:col-span-2">
           <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -166,53 +186,80 @@ export default function StockView() {
         </button>
       </form>
 
-      {/* Current Stock & Daily Movement Logs */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      {/* Current Stock (Top) & Daily Movement Logs (Below) */}
+      <div className="space-y-6">
         {/* Current Stock */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-slate-900">
-              Current Product Stock
+              Current Product Stock ({filteredItems.length})
             </h2>
+            <div className="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-1.5 w-full sm:w-80 focus-within:ring-2 focus-within:ring-blue-500">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                value={stockSearch}
+                onChange={(e) => setStockSearch(e.target.value)}
+                placeholder="Search product or HSN..."
+                className="w-full text-xs outline-none text-slate-800 placeholder:text-slate-400"
+              />
+            </div>
           </div>
-          <div className="divide-y divide-slate-100 max-h-[480px] overflow-y-auto">
-            {items.map((item) => {
-              const isLow = item.stockPieces <= item.lowStockThresholdPieces;
-              return (
-                <div
-                  key={item._id}
-                  className="px-4 py-3 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800 truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Alert below: {item.lowStockThresholdPieces} P
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded tabular-nums ${
-                      isLow
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
+          <div className="divide-y divide-slate-100 max-h-[380px] overflow-y-scroll visible-scrollbar">
+            {filteredItems.length === 0 ? (
+              <p className="px-4 py-6 text-center text-xs text-slate-400">
+                No matching products found.
+              </p>
+            ) : (
+              filteredItems.map((item) => {
+                const isLow = item.stockPieces <= item.lowStockThresholdPieces;
+                return (
+                  <div
+                    key={item._id}
+                    className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50"
                   >
-                    {formatStock(item.stockPieces, item.piecesPerBox)}
-                  </span>
-                </div>
-              );
-            })}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {item.hsn ? `HSN: ${item.hsn} • ` : ''}Alert below:{' '}
+                        {item.lowStockThresholdPieces} P
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded tabular-nums ${
+                        isLow
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {formatStock(item.stockPieces, item.piecesPerBox)}
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
-        {/* Daily Stock Logs */}
-        <div className="lg:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        {/* Daily Stock Logs (Below) */}
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-slate-900">
-              Stock Movement &amp; Daily Reduction Log
+              Stock Movement &amp; Daily Reduction Log ({filteredLogs.length})
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 border border-slate-300 rounded-lg px-2.5 py-1.5 w-48 sm:w-64 focus-within:ring-2 focus-within:ring-blue-500">
+                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={logSearch}
+                  onChange={(e) => setLogSearch(e.target.value)}
+                  placeholder="Search log by item or invoice..."
+                  className="w-full text-xs outline-none text-slate-800 placeholder:text-slate-400"
+                />
+              </div>
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
@@ -231,7 +278,7 @@ export default function StockView() {
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+          <div className="overflow-x-auto max-h-[420px] overflow-y-scroll visible-scrollbar">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200 sticky top-0">
                 <tr>
@@ -249,14 +296,14 @@ export default function StockView() {
                       Loading logs...
                     </td>
                   </tr>
-                ) : logs.length === 0 ? (
+                ) : filteredLogs.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="px-4 py-6 text-center text-slate-400">
                       No stock movements found.
                     </td>
                   </tr>
                 ) : (
-                  logs.map((log) => (
+                  filteredLogs.map((log) => (
                     <tr key={log._id} className="hover:bg-slate-50">
                       <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">
                         {formatDateTime(log.createdAt)}

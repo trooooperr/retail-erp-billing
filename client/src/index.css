@@ -12,6 +12,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Always-visible clean scrollbar for scrollable panels */
+.visible-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.visible-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.visible-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 /* Print Stylesheet: A4 Crisp GST Invoice */
 @media print {
   @page {
