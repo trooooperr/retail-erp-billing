@@ -240,10 +240,15 @@ export default function LoginView({ onAuthenticated }) {
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    inputMode="numeric"
                     required
                     maxLength={6}
+                    pattern="\d{6}"
+                    title="OTP must be 6 digits"
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
                     placeholder="123456"
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none tracking-widest font-mono"
                   />

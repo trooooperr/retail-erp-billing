@@ -12,12 +12,20 @@ const dealerSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true,
+      validate: {
+        validator: (v) => !v || /^\d{10}$/.test(v),
+        message: 'Phone number must be exactly 10 digits',
+      },
     },
     gstNumber: {
       type: String,
       default: '',
       trim: true,
       uppercase: true,
+      validate: {
+        validator: (v) => !v || /^[0-9A-Z]{15}$/.test(v),
+        message: 'GST number must be exactly 15 characters',
+      },
     },
     address: {
       type: String,

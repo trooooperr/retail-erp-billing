@@ -309,12 +309,21 @@ export default function ItemsView() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    HSN Number (Optional)
+                    HSN Number (Optional, 4-8 digits)
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={8}
+                    pattern="\d{4,8}"
+                    title="HSN must be 4 to 8 digits"
                     value={form.hsn}
-                    onChange={(e) => setForm({ ...form, hsn: e.target.value })}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        hsn: e.target.value.replace(/\D/g, '').slice(0, 8),
+                      })
+                    }
                     placeholder="e.g. 19059020"
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   />

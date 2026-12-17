@@ -12,6 +12,10 @@ const itemSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true,
+      validate: {
+        validator: (v) => !v || /^\d{4,8}$/.test(v),
+        message: 'HSN number must be 4 to 8 digits',
+      },
     },
     mrp: {
       type: Number,

@@ -9,27 +9,35 @@ const settingsSchema = new mongoose.Schema(
     },
     businessName: {
       type: String,
-      default: 'R V ENTERPRISES',
+      default: 'DHAIRYA ENTERPRISES',
       trim: true,
     },
     businessAddress: {
       type: String,
-      default: 'MIRJAPUR PACHPERWA NEAR RAILWAY CROSSING, GORAKHPUR 273015',
+      default: 'Chaksa Hussain pachperwa, Near Gupta Atta Chakki, Gorakhnath, Gorakhpur',
       trim: true,
     },
     businessPhone: {
       type: String,
-      default: '9267932717',
+      default: '9651308536',
       trim: true,
+      validate: {
+        validator: (v) => /^\d{10}$/.test(v),
+        message: 'Business phone number must be exactly 10 digits',
+      },
     },
     fssaiNumber: {
       type: String,
       default: '12722031000802',
       trim: true,
+      validate: {
+        validator: (v) => !v || /^\d{14}$/.test(v),
+        message: 'FSSAI number must be exactly 14 digits',
+      },
     },
     businessEmail: {
       type: String,
-      default: 'rventerprises987@gmail.com',
+      default: 'dhairyaenterprises27@gmail.com',
       trim: true,
     },
     alertEmail: {
@@ -39,8 +47,13 @@ const settingsSchema = new mongoose.Schema(
     },
     gstNumber: {
       type: String,
-      default: '09BASPP2415B1ZO',
+      default: '09BHTPG7040M1ZQ',
       trim: true,
+      uppercase: true,
+      validate: {
+        validator: (v) => !v || /^[0-9A-Z]{15}$/.test(v),
+        message: 'GST number must be exactly 15 characters',
+      },
     },
     invoicePrefix: {
       type: String,

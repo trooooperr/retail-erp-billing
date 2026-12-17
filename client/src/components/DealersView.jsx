@@ -216,25 +216,43 @@ export default function DealersView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Phone Number
+                    Phone Number (10 digits)
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
+                    title="Phone number must be exactly 10 digits"
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="e.g. 9876543210"
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        phone: e.target.value.replace(/\D/g, '').slice(0, 10),
+                      })
+                    }
+                    placeholder="10-digit mobile number"
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    GST Number
+                    GST Number (15 chars)
                   </label>
                   <input
                     type="text"
+                    maxLength={15}
+                    pattern="[0-9A-Za-z]{15}"
+                    title="GSTIN must be exactly 15 alphanumeric characters"
                     value={form.gstNumber}
                     onChange={(e) =>
-                      setForm({ ...form, gstNumber: e.target.value.toUpperCase() })
+                      setForm({
+                        ...form,
+                        gstNumber: e.target.value
+                          .replace(/[^0-9a-zA-Z]/g, '')
+                          .toUpperCase()
+                          .slice(0, 15),
+                      })
                     }
                     placeholder="e.g. 09ABCDE1234F1Z5"
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase"
