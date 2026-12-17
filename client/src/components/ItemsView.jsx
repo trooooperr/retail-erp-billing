@@ -1,0 +1,549 @@
+import React, { useEffect, useState } from 'react';
+import { Plus, Search, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
+import { api } from '../api';
+import { formatCurrency, formatStock } from '../utils/format';
+
+const EMPTY_ITEM = {
+  name: '',
+  hsn: '',
+  mrp: '',
+  boxRate: '',
+  piecesPerBox: '1',
+  gstRate: '5',
+  defaultFree: '0',
+  initialStockQty: '0',
+  initialStockUnit: 'B',
+  lowStockThresholdPieces: '24',
+};
+
+export default function ItemsView() {
+  const [items, setItems] = useState([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(EMPTY_ITEM);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // Quick stock modal
+  const [stockModalItem, setStockModalItem] = useState(null);
+  const [stockQty, setStockQty] = useState('');
+  const [stockUnit, setStockUnit] = useState('B');
+  const [stockReason, setStockReason] = useState('Manual Restock');
+
+  async function loadItems(q = search) {
+    try {
+      setLoading(true);
+      const data = await api.getItems(q);
+      setItems(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => loadItems(search), 200);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  function openAdd() {
+    setEditingId(null);
+    setForm(EMPTY_ITEM);
+    setError('');
+    setModalOpen(true);
+  }
+
+  function openEdit(item) {
+    setEditingId(item._id);
+    setForm({
+      name: item.name || '',
+      hsn: item.hsn || '',
+      mrp: String(item.mrp ?? ''),
+      boxRate: String(item.boxRate ?? ''),
+      piecesPerBox: String(item.piecesPerBox ?? 1),
+      gstRate: String(item.gstRate ?? 5),
+      defaultFree: String(item.defaultFree ?? 0),
+      initialStockQty: String(item.stockPieces ?? 0),
+      initialStockUnit: 'P',
+      lowStockThresholdPieces: String(item.lowStockThresholdPieces ?? 24),
+    });
+    setError('');
+    setModalOpen(true);
+  }
+
+  async function handleSave(e) {
+    e.preventDefault();
+    try {
+      setSaving(true);
+      setError('');
+      const payload = {
+        name: form.name,
+        hsn: form.hsn,
+        mrp: Number(form.mrp),
+        boxRate: Number(form.boxRate),
+        piecesPerBox: Math.max(1, Number(form.piecesPerBox) || 1),
+        gstRate: Number(form.gstRate ?? 5),
+        defaultFree: Number(form.defaultFree ?? 0),
+        lowStockThresholdPieces: Number(form.lowStockThresholdPieces ?? 24),
+      };
+
+      if (editingId) {
+        await api.updateItem(editingId, payload);
+      } else {
+        payload.initialStockQty = Number(form.initialStockQty || 0);
+        payload.initialStockUnit = form.initialStockUnit;
+        await api.createItem(payload);
+      }
+      setModalOpen(false);
+      await loadItems();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id, name) {
+    if (!window.confirm(`Delete item "${name}"?`)) return;
+    try {
+      await api.deleteItem(id);
+      await loadItems();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function handleAddStock(e) {
+    e.preventDefault();
+    if (!stockModalItem) return;
+    try {
+      await api.adjustStock(stockModalItem._id, {
+        qty: Number(stockQty),
+        unit: stockUnit,
+        type: 'IN',
+        reason: stockReason || 'Manual Restock',
+      });
+      setStockModalItem(null);
+      setStockQty('');
+      await loadItems();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900">Items &amp; Products</h1>
+          <p className="text-sm text-slate-500">
+            Configure MRP, HSN, Box Rate (GST-inclusive), Pieces per Box, and Stock
+          </p>
+        </div>
+        <button
+          onClick={openAdd}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg"
+        >
+          <Plus className="w-4 h-4" />
+          Add Item
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-2">
+        <Search className="w-4 h-4 text-slate-400 ml-1" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search product by name or HSN..."
+          className="w-full text-sm outline-none text-slate-800 placeholder:text-slate-400"
+        />
+      </div>
+
+      {/* Items Table */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th className="px-4 py-3 font-medium">Product Name</th>
+                <th className="px-4 py-3 font-medium">HSN</th>
+                <th className="px-4 py-3 font-medium text-right">MRP</th>
+                <th className="px-4 py-3 font-medium text-right">Box Rate (Incl. GST)</th>
+                <th className="px-4 py-3 font-medium text-right">Pcs / Box</th>
+                <th className="px-4 py-3 font-medium text-right">1 Pc Rate</th>
+                <th className="px-4 py-3 font-medium text-right">GST</th>
+                <th className="px-4 py-3 font-medium text-right">Stock</th>
+                <th className="px-4 py-3 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan="9" className="px-4 py-8 text-center text-slate-400">
+                    Loading items...
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan="9" className="px-4 py-8 text-center text-slate-400">
+                    No items found. Add your first product!
+                  </td>
+                </tr>
+              ) : (
+                items.map((item) => {
+                  const pieceRate = item.boxRate / Math.max(1, item.piecesPerBox);
+                  const isLow = item.stockPieces <= item.lowStockThresholdPieces;
+                  return (
+                    <tr key={item._id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        {item.name}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 font-mono text-xs">
+                        {item.hsn}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                        ₹{formatCurrency(item.mrp)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums font-medium text-slate-900">
+                        ₹{formatCurrency(item.boxRate)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                        {item.piecesPerBox} P
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                        ₹{formatCurrency(pieceRate)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                        {item.gstRate}%
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <span
+                          className={`inline-block text-xs font-medium px-2 py-0.5 rounded tabular-nums ${
+                            isLow
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          }`}
+                        >
+                          {formatStock(item.stockPieces, item.piecesPerBox)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          onClick={() => {
+                            setStockModalItem(item);
+                            setStockQty('');
+                            setStockUnit('B');
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-800"
+                          title="Add Stock"
+                        >
+                          <PackagePlus className="w-3.5 h-3.5" />
+                          Stock
+                        </button>
+                        <button
+                          onClick={() => openEdit(item)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item._id, item.name)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-red-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add / Edit Item Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">
+                {editingId ? 'Edit Product' : 'Add New Product'}
+              </h2>
+              <button
+                onClick={() => setModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="p-5 space-y-4">
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg">
+                  {error}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="e.g. MARIO BUTTER BISCUIT 40GM*144"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    HSN Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.hsn}
+                    onChange={(e) => setForm({ ...form, hsn: e.target.value })}
+                    placeholder="e.g. 19059020"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    MRP (1 Unit) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={form.mrp}
+                    onChange={(e) => setForm({ ...form, mrp: e.target.value })}
+                    placeholder="e.g. 5.00"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    GST % (Total) *
+                  </label>
+                  <select
+                    value={form.gstRate}
+                    onChange={(e) => setForm({ ...form, gstRate: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                  >
+                    <option value="0">0% (0% + 0%)</option>
+                    <option value="5">5% (2.5% SGST + 2.5% CGST)</option>
+                    <option value="12">12% (6% SGST + 6% CGST)</option>
+                    <option value="18">18% (9% SGST + 9% CGST)</option>
+                    <option value="28">28% (14% SGST + 14% CGST)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Box Rate (Incl. GST) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={form.boxRate}
+                    onChange={(e) => setForm({ ...form, boxRate: e.target.value })}
+                    placeholder="e.g. 630"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Packets/Pieces in 1 Box *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={form.piecesPerBox}
+                    onChange={(e) => setForm({ ...form, piecesPerBox: e.target.value })}
+                    placeholder="e.g. 144"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Default Free Units
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.defaultFree}
+                    onChange={(e) => setForm({ ...form, defaultFree: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              {form.boxRate && form.piecesPerBox && (
+                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-600">
+                  Calculated 1 Piece Rate:{' '}
+                  <strong className="text-slate-900">
+                    ₹{formatCurrency(Number(form.boxRate) / Math.max(1, Number(form.piecesPerBox)))}
+                  </strong>{' '}
+                  (Box Rate ÷ {form.piecesPerBox} pcs)
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {!editingId && (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Opening Stock
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        value={form.initialStockQty}
+                        onChange={(e) =>
+                          setForm({ ...form, initialStockQty: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                      />
+                      <select
+                        value={form.initialStockUnit}
+                        onChange={(e) =>
+                          setForm({ ...form, initialStockUnit: e.target.value })
+                        }
+                        className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                      >
+                        <option value="B">Box (B)</option>
+                        <option value="P">Piece (P)</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Low Stock Alert Threshold (Pieces)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.lowStockThresholdPieces}
+                    onChange={(e) =>
+                      setForm({ ...form, lowStockThresholdPieces: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save Product'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Restock Modal */}
+      {stockModalItem && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-md">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">
+                Add Stock — {stockModalItem.name}
+              </h2>
+              <button
+                onClick={() => setStockModalItem(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleAddStock} className="p-5 space-y-4">
+              <p className="text-xs text-slate-500">
+                Current Stock:{' '}
+                <strong className="text-slate-900">
+                  {formatStock(stockModalItem.stockPieces, stockModalItem.piecesPerBox)}
+                </strong>
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={stockQty}
+                  onChange={(e) => setStockQty(e.target.value)}
+                  placeholder="Quantity to add"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <select
+                  value={stockUnit}
+                  onChange={(e) => setStockUnit(e.target.value)}
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="B">Box (B)</option>
+                  <option value="P">Piece (P)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Note / Reason
+                </label>
+                <input
+                  type="text"
+                  value={stockReason}
+                  onChange={(e) => setStockReason(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStockModalItem(null)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
+                >
+                  Add Stock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

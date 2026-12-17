@@ -1,0 +1,18 @@
+{
+  "name": "dhairya-gst-billing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-grade GST Invoice, Stock Management & Billing Application (MERN)",
+  "scripts": {
+    "install:server": "npm install --prefix server",
+    "install:client": "npm install --prefix client",
+    "install:all": "npm run install:server && npm run install:client",
+    "build": "npm run install:server && npm run install:client && npm run build --prefix client",
+    "start": "node server/src/index.js",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

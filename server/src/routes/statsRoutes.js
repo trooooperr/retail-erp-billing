@@ -1,0 +1,146 @@
+import express from 'express';
+import { Invoice } from '../models/Invoice.js';
+import { Item } from '../models/Item.js';
+import { Dealer } from '../models/Dealer.js';
+import { StockLog } from '../models/StockLog.js';
+
+const router = express.Router();
+
+router.get('/', async (req, res, next) => {
+  try {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const [
+      allTimeAgg,
+      todayAgg,
+      monthAgg,
+      dailySales,
+      recentInvoices,
+      totalDealers,
+      totalItems,
+      lowStockItems,
+      dailyStockReduction,
+    ] = await Promise.all([
+      Invoice.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: '$grandTotal' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Invoice.aggregate([
+        { $match: { invoiceDate: { $gte: startOfToday } } },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: '$grandTotal' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Invoice.aggregate([
+        { $match: { invoiceDate: { $gte: startOfMonth } } },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: '$grandTotal' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Invoice.aggregate([
+        { $match: { invoiceDate: { $gte: thirtyDaysAgo } } },
+        {
+          $group: {
+            _id: {
+              $dateToString: { format: '%Y-%m-%d', date: '$invoiceDate' },
+            },
+            sales: { $sum: '$grandTotal' },
+            invoices: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: -1 } },
+        { $limit: 14 },
+      ]),
+      Invoice.find()
+        .sort({ invoiceDate: -1, createdAt: -1 })
+        .limit(8)
+        .select('invoiceNumber invoiceDate dealer.name grandTotal items')
+        .lean(),
+      Dealer.countDocuments(),
+      Item.countDocuments(),
+      Item.find({
+        $expr: { $lte: ['$stockPieces', '$lowStockThresholdPieces'] },
+      })
+        .select('name hsn stockPieces piecesPerBox lowStockThresholdPieces')
+        .lean(),
+      StockLog.aggregate([
+        { $match: { type: 'OUT', createdAt: { $gte: thirtyDaysAgo } } },
+        {
+          $group: {
+            _id: {
+              date: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+              itemName: '$itemName',
+            },
+            piecesReduced: { $sum: { $abs: '$piecesChanged' } },
+          },
+        },
+        { $sort: { '_id.date': -1, piecesReduced: -1 } },
+        { $limit: 30 },
+      ]),
+    ]);
+
+    res.json({
+      summary: {
+        allTimeSales: allTimeAgg[0]?.totalSales || 0,
+        allTimeInvoices: allTimeAgg[0]?.count || 0,
+        todaySales: todayAgg[0]?.totalSales || 0,
+        todayInvoices: todayAgg[0]?.count || 0,
+        monthSales: monthAgg[0]?.totalSales || 0,
+        monthInvoices: monthAgg[0]?.count || 0,
+        totalDealers,
+        totalItems,
+        lowStockCount: lowStockItems.length,
+      },
+      lowStockItems,
+      dailySales,
+      recentInvoices,
+      dailyStockReduction: dailyStockReduction.map((d) => ({
+        date: d._id.date,
+        itemName: d._id.itemName,
+        piecesReduced: d.piecesReduced,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/stock-logs', async (req, res, next) => {
+  try {
+    const { type, date, limit = 100 } = req.query;
+    const query = {};
+    if (type && ['IN', 'OUT', 'ADJUSTMENT'].includes(type)) {
+      query.type = type;
+    }
+    if (date) {
+      const start = new Date(`${date}T00:00:00.000Z`);
+      const end = new Date(`${date}T23:59:59.999Z`);
+      query.createdAt = { $gte: start, $lte: end };
+    }
+    const logs = await StockLog.find(query)
+      .sort({ createdAt: -1 })
+      .limit(Math.min(300, Number(limit) || 100))
+      .lean();
+    res.json(logs);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
