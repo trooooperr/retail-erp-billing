@@ -153,7 +153,7 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto print:p-0 print:overflow-visible">
         {lowStockNotice.length > 0 && activeTab === 'print-invoice' && (
           <div className="no-print mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm">
             <strong>Low Stock Alert:</strong> The following item(s) dropped below

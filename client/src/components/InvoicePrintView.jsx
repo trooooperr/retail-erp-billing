@@ -58,7 +58,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
 
       {/* Responsive Scroll Wrapper on Mobile, Exact A4 on Print */}
       <div className="overflow-x-auto pb-4 print:overflow-visible print:pb-0">
-        <div className="print-only-container bg-white border border-slate-300 shadow-sm mx-auto w-[210mm] min-w-[210mm] p-4 print:p-0 text-black text-[12px] leading-snug">
+        <div className="print-only-container bg-white border border-slate-300 shadow-sm mx-auto w-[210mm] min-w-[210mm] p-4 print:w-full print:min-w-0 print:max-w-full print:p-0 print:border-0 print:shadow-none text-black text-[11px] leading-snug">
           {/* Outer Invoice Frame */}
           <div className="border border-black">
             {/* Top Section: Business Details (Left) & Dealer Details (Right) */}
