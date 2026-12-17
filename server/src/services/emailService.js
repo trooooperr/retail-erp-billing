@@ -31,9 +31,20 @@ async function deliverEmail({ to, subject, html }) {
       body: JSON.stringify({ to, subject, html }),
       signal: AbortSignal.timeout(12000),
     });
+    const text = await res.text().catch(() => '');
     if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`Email webhook failed (${res.status}): ${text}`);
+      throw new Error(`Email webhook failed (${res.status}): ${text.slice(0, 200)}`);
+    }
+    let parsed = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error(
+        `Apps Script returned non-JSON response (check Apps Script permissions/code): ${text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220)}`
+      );
+    }
+    if (!parsed?.ok) {
+      throw new Error(`Email webhook error: ${parsed?.error || text.slice(0, 200)}`);
     }
     return { sent: true, recipient: to, via: 'webhook' };
   }
