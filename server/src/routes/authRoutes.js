@@ -168,26 +168,29 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
   }
 });
 
-// Forgot password: send 6-digit OTP to registered email
+// Forgot password: only send 6-digit OTP if entered email matches ADMIN_EMAIL in env
 router.post('/forgot-password', async (req, res, next) => {
   try {
-    const identifier = (req.body.email || req.body.username || '')
-      .trim()
-      .toLowerCase();
-    if (!identifier) {
-      return res
-        .status(400)
-        .json({ error: 'Please enter your registered email or username.' });
+    const enteredEmail = (req.body.email || '').trim().toLowerCase();
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+
+    if (!enteredEmail) {
+      return res.status(400).json({ error: 'Please enter the admin email address.' });
+    }
+    if (!adminEmail) {
+      return res.status(500).json({
+        error: 'ADMIN_EMAIL is not configured in server environment variables.',
+      });
+    }
+    if (enteredEmail !== adminEmail) {
+      return res.status(403).json({
+        error: 'Entered email does not match the configured admin email.',
+      });
     }
 
-    const user = await User.findOne({
-      $or: [{ email: identifier }, { username: identifier }],
-    });
-
+    const user = await User.findOne({ email: adminEmail }) || (await User.findOne());
     if (!user) {
-      return res
-        .status(404)
-        .json({ error: 'No account found with that email or username.' });
+      return res.status(404).json({ error: 'Admin account not found.' });
     }
 
     const otp = String(crypto.randomInt(100000, 999999));
@@ -196,14 +199,14 @@ router.post('/forgot-password', async (req, res, next) => {
     await user.save();
 
     await sendPasswordResetOtpEmail({
-      toEmail: user.email,
+      toEmail: adminEmail,
       username: user.username,
       otp,
     });
 
     res.json({
-      message: `Password reset OTP sent to ${user.email}.`,
-      email: user.email,
+      message: `Password reset OTP sent to ${adminEmail}.`,
+      email: adminEmail,
     });
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -213,15 +216,19 @@ router.post('/forgot-password', async (req, res, next) => {
 // Reset password using OTP
 router.post('/reset-password', async (req, res, next) => {
   try {
-    const identifier = (req.body.email || req.body.username || '')
-      .trim()
-      .toLowerCase();
+    const enteredEmail = (req.body.email || '').trim().toLowerCase();
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
     const { otp, newPassword } = req.body;
 
-    if (!identifier || !otp || !newPassword) {
+    if (!enteredEmail || !otp || !newPassword) {
       return res
         .status(400)
         .json({ error: 'Email, OTP, and new password are required.' });
+    }
+    if (adminEmail && enteredEmail !== adminEmail) {
+      return res.status(403).json({
+        error: 'Entered email does not match the configured admin email.',
+      });
     }
     if (newPassword.length < 6) {
       return res
@@ -229,9 +236,7 @@ router.post('/reset-password', async (req, res, next) => {
         .json({ error: 'New password must be at least 6 characters.' });
     }
 
-    const user = await User.findOne({
-      $or: [{ email: identifier }, { username: identifier }],
-    });
+    const user = await User.findOne({ email: enteredEmail }) || (await User.findOne());
 
     if (
       !user ||

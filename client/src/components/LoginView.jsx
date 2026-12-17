@@ -93,10 +93,10 @@ export default function LoginView({ onAuthenticated }) {
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Dhairya Enterprises
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500 mt-1">
             {mode === 'login' && 'Sign in with your username and password'}
-            {mode === 'forgot' && 'Enter your registered email to receive an OTP'}
-            {mode === 'reset' && 'Enter the 6-digit OTP sent to your email'}
+            {mode === 'forgot' && 'Enter the admin email to receive a reset OTP'}
+            {mode === 'reset' && 'Enter the 6-digit OTP sent to the admin email'}
           </p>
         </div>
 
@@ -191,16 +191,16 @@ export default function LoginView({ onAuthenticated }) {
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Registered Email or Username
+                  Admin Email Address
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="text"
+                    type="email"
                     required
                     value={resetIdentifier}
                     onChange={(e) => setResetIdentifier(e.target.value)}
-                    placeholder="Enter your email or username"
+                    placeholder="Enter admin email address"
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
