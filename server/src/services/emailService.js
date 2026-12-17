@@ -16,7 +16,38 @@ function createTransporter() {
     port,
     secure: process.env.SMTP_SECURE === 'true' || port === 465,
     auth: { user, pass },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
+}
+
+async function deliverEmail({ to, subject, html }) {
+  const webhookUrl = (process.env.EMAIL_WEBHOOK_URL || '').trim();
+  if (webhookUrl) {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, subject, html }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`Email webhook failed (${res.status}): ${text}`);
+    }
+    return { sent: true, recipient: to, via: 'webhook' };
+  }
+
+  const transporter = createTransporter();
+  if (!transporter) {
+    throw new Error(
+      'Email service is not configured. Set EMAIL_WEBHOOK_URL or SMTP_* variables.'
+    );
+  }
+
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  await transporter.sendMail({ from, to, subject, html });
+  return { sent: true, recipient: to, via: 'smtp' };
 }
 
 export async function sendLowStockEmailAlert(lowStockItems) {
@@ -34,17 +65,6 @@ export async function sendLowStockEmailAlert(lowStockItems) {
     return { sent: false, reason: 'No alert or business email configured in settings' };
   }
 
-  const transporter = createTransporter();
-  if (!transporter) {
-    console.warn(
-      `[Low Stock Alert] SMTP not configured. Would have emailed ${recipient} for ${lowStockItems.length} item(s).`
-    );
-    return {
-      sent: false,
-      reason: 'SMTP credentials (SMTP_HOST, SMTP_USER, SMTP_PASS) not configured on server',
-    };
-  }
-
   const rowsHtml = lowStockItems
     .map((item) => {
       const boxes = Math.floor(item.stockPieces / Math.max(1, item.piecesPerBox));
@@ -52,7 +72,7 @@ export async function sendLowStockEmailAlert(lowStockItems) {
       return `
         <tr>
           <td style="padding:8px 12px;border:1px solid #e2e8f0;">${item.name}</td>
-          <td style="padding:8px 12px;border:1px solid #e2e8f0;">${item.hsn}</td>
+          <td style="padding:8px 12px;border:1px solid #e2e8f0;">${item.hsn || '—'}</td>
           <td style="padding:8px 12px;border:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">
             ${item.stockPieces} P (${boxes} B, ${remPieces} P)
           </td>
@@ -84,16 +104,16 @@ export async function sendLowStockEmailAlert(lowStockItems) {
     </div>
   `;
 
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-
-  await transporter.sendMail({
-    from,
-    to: recipient,
-    subject: `[Low Stock Alert] ${lowStockItems.length} item(s) need restocking — ${settings.businessName}`,
-    html,
-  });
-
-  return { sent: true, recipient };
+  try {
+    return await deliverEmail({
+      to: recipient,
+      subject: `[Low Stock Alert] ${lowStockItems.length} item(s) need restocking — ${settings.businessName}`,
+      html,
+    });
+  } catch (err) {
+    console.warn('[Low Stock Alert]', err.message);
+    return { sent: false, reason: err.message };
+  }
 }
 
 export async function sendTestEmail() {
@@ -103,37 +123,16 @@ export async function sendTestEmail() {
     throw new Error('Please configure a Business Email or Alert Email in Settings first.');
   }
 
-  const transporter = createTransporter();
-  if (!transporter) {
-    throw new Error(
-      'SMTP environment variables (SMTP_HOST, SMTP_USER, SMTP_PASS) are not configured on the server.'
-    );
-  }
-
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-  await transporter.sendMail({
-    from,
+  return await deliverEmail({
     to: recipient,
     subject: `Test Stock Alert — ${settings.businessName}`,
     html: `<p>Your low-stock email alert configuration for <strong>${settings.businessName}</strong> is working correctly.</p>`,
   });
-
-  return { sent: true, recipient };
 }
 
 export async function sendPasswordResetOtpEmail({ toEmail, username, otp }) {
-  const transporter = createTransporter();
-  if (!transporter) {
-    throw new Error(
-      'Email service (SMTP_HOST, SMTP_USER, SMTP_PASS) is not configured on the server.'
-    );
-  }
-
   const settings = await getOrCreateSettings();
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-
-  await transporter.sendMail({
-    from,
+  return await deliverEmail({
     to: toEmail,
     subject: `Password Reset OTP — ${settings.businessName}`,
     html: `
@@ -151,6 +150,4 @@ export async function sendPasswordResetOtpEmail({ toEmail, username, otp }) {
       </div>
     `,
   });
-
-  return { sent: true };
 }
