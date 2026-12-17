@@ -237,7 +237,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack, onDele
                       {line.hsn || ''}
                     </td>
                     <td className="py-1 px-1 border-r border-black text-right tabular-nums">
-                      {formatCurrency(line.appliedRate)}
+                      {formatCurrency(line.boxRate ?? line.appliedRate)}
                     </td>
                     <td className="py-1 px-1 border-r border-black text-right tabular-nums">
                       {Number(line.discountPercent || 0).toFixed(2)}

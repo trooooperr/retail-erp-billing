@@ -500,7 +500,7 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
                       />
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums font-medium text-slate-800">
-                      ₹{formatCurrency(line.calc.appliedRate)}
+                      ₹{formatCurrency(line.item.boxRate)}
                     </td>
                     <td className="px-3 py-2.5">
                       <input
