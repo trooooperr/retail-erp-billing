@@ -11,8 +11,8 @@ const EMPTY_ITEM = {
   piecesPerBox: '1',
   gstRate: '5',
   defaultFree: '0',
-  initialStockQty: '0',
-  initialStockUnit: 'B',
+  initialBoxes: '0',
+  initialPackets: '0',
   lowStockThresholdPieces: '24',
 };
 
@@ -28,8 +28,8 @@ export default function ItemsView() {
 
   // Quick stock modal
   const [stockModalItem, setStockModalItem] = useState(null);
-  const [stockQty, setStockQty] = useState('');
-  const [stockUnit, setStockUnit] = useState('B');
+  const [stockBoxes, setStockBoxes] = useState('');
+  const [stockPackets, setStockPackets] = useState('');
   const [stockReason, setStockReason] = useState('Manual Restock');
 
   async function loadItems(q = search) {
@@ -93,8 +93,8 @@ export default function ItemsView() {
       if (editingId) {
         await api.updateItem(editingId, payload);
       } else {
-        payload.initialStockQty = Number(form.initialStockQty || 0);
-        payload.initialStockUnit = form.initialStockUnit;
+        payload.initialBoxes = Number(form.initialBoxes || 0);
+        payload.initialPackets = Number(form.initialPackets || 0);
         await api.createItem(payload);
       }
       setModalOpen(false);
@@ -121,13 +121,14 @@ export default function ItemsView() {
     if (!stockModalItem) return;
     try {
       await api.adjustStock(stockModalItem._id, {
-        qty: Number(stockQty),
-        unit: stockUnit,
+        boxes: Number(stockBoxes || 0),
+        packets: Number(stockPackets || 0),
         type: 'IN',
         reason: stockReason || 'Manual Restock',
       });
       setStockModalItem(null);
-      setStockQty('');
+      setStockBoxes('');
+      setStockPackets('');
       await loadItems();
     } catch (err) {
       alert(err.message);
@@ -236,8 +237,8 @@ export default function ItemsView() {
                         <button
                           onClick={() => {
                             setStockModalItem(item);
-                            setStockQty('');
-                            setStockUnit('B');
+                            setStockBoxes('');
+                            setStockPackets('');
                           }}
                           className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-800"
                           title="Add Stock"
@@ -308,11 +309,10 @@ export default function ItemsView() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    HSN Number *
+                    HSN Number (Optional)
                   </label>
                   <input
                     type="text"
-                    required
                     value={form.hsn}
                     onChange={(e) => setForm({ ...form, hsn: e.target.value })}
                     placeholder="e.g. 19059020"
@@ -411,28 +411,35 @@ export default function ItemsView() {
                 {!editingId && (
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Opening Stock
+                      Opening Stock (Boxes &amp; Packets)
                     </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min="0"
-                        value={form.initialStockQty}
-                        onChange={(e) =>
-                          setForm({ ...form, initialStockQty: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                      />
-                      <select
-                        value={form.initialStockUnit}
-                        onChange={(e) =>
-                          setForm({ ...form, initialStockUnit: e.target.value })
-                        }
-                        className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                      >
-                        <option value="B">Box (B)</option>
-                        <option value="P">Piece (P)</option>
-                      </select>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <input
+                          type="number"
+                          min="0"
+                          value={form.initialBoxes}
+                          onChange={(e) =>
+                            setForm({ ...form, initialBoxes: e.target.value })
+                          }
+                          placeholder="Boxes"
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                        <span className="text-[10px] text-slate-400">Boxes (B)</span>
+                      </div>
+                      <div>
+                        <input
+                          type="number"
+                          min="0"
+                          value={form.initialPackets}
+                          onChange={(e) =>
+                            setForm({ ...form, initialPackets: e.target.value })
+                          }
+                          placeholder="Packets"
+                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                        <span className="text-[10px] text-slate-400">Packets (P)</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -495,24 +502,33 @@ export default function ItemsView() {
                   {formatStock(stockModalItem.stockPieces, stockModalItem.piecesPerBox)}
                 </strong>
               </p>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={stockQty}
-                  onChange={(e) => setStockQty(e.target.value)}
-                  placeholder="Quantity to add"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <select
-                  value={stockUnit}
-                  onChange={(e) => setStockUnit(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                >
-                  <option value="B">Box (B)</option>
-                  <option value="P">Piece (P)</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Boxes (B)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stockBoxes}
+                    onChange={(e) => setStockBoxes(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Packets (P)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stockPackets}
+                    onChange={(e) => setStockPackets(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">

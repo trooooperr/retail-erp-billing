@@ -25,6 +25,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
   };
 
   const dealer = invoice.dealer || {};
+  const showFreeColumn = invoice.items.some((l) => Number(l.free || 0) > 0);
   const termsLines = (biz.termsAndConditions || '')
     .split('\n')
     .map((l) => l.trim())
@@ -142,9 +143,11 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
                   <th className="py-1.5 px-1.5 border-r border-black text-center w-14">
                     Qty.
                   </th>
-                  <th className="py-1.5 px-1.5 border-r border-black text-center w-12">
-                    FREE
-                  </th>
+                  {showFreeColumn && (
+                    <th className="py-1.5 px-1.5 border-r border-black text-center w-12">
+                      FREE
+                    </th>
+                  )}
                   <th className="py-1.5 px-2 border-r border-black text-left">
                     Product
                   </th>
@@ -178,9 +181,11 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
                     <td className="py-1.5 px-1.5 border-r border-black text-center font-semibold tabular-nums">
                       {line.qty} {line.unit}
                     </td>
-                    <td className="py-1.5 px-1.5 border-r border-black text-center tabular-nums">
-                      {Number(line.free || 0).toFixed(2)}
-                    </td>
+                    {showFreeColumn && (
+                      <td className="py-1.5 px-1.5 border-r border-black text-center tabular-nums">
+                        {Number(line.free || 0) > 0 ? Number(line.free) : ''}
+                      </td>
+                    )}
                     <td className="py-1.5 px-2 border-r border-black font-medium uppercase">
                       {line.name}
                     </td>
@@ -188,7 +193,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack }) {
                       {formatCurrency(line.mrp)}
                     </td>
                     <td className="py-1.5 px-1.5 border-r border-black text-center font-mono">
-                      {line.hsn}
+                      {line.hsn || ''}
                     </td>
                     <td className="py-1.5 px-1.5 border-r border-black text-right tabular-nums">
                       {formatCurrency(line.appliedRate)}

@@ -10,7 +10,7 @@ const itemSchema = new mongoose.Schema(
     },
     hsn: {
       type: String,
-      required: [true, 'HSN number is required'],
+      default: '',
       trim: true,
     },
     mrp: {

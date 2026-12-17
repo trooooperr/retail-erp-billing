@@ -24,12 +24,14 @@ router.post('/', async (req, res, next) => {
   try {
     const {
       name,
-      hsn,
+      hsn = '',
       mrp,
       boxRate,
       piecesPerBox,
       gstRate,
       defaultFree,
+      initialBoxes = 0,
+      initialPackets = 0,
       initialStockQty = 0,
       initialStockUnit = 'B',
       stockPieces,
@@ -37,9 +39,16 @@ router.post('/', async (req, res, next) => {
     } = req.body;
 
     const ppb = Math.max(1, Number(piecesPerBox) || 1);
+    const hasBoxesOrPackets =
+      Number(initialBoxes || 0) > 0 || Number(initialPackets || 0) > 0;
     const computedStockPieces =
       stockPieces !== undefined
         ? Math.max(0, Math.round(Number(stockPieces)))
+        : hasBoxesOrPackets
+        ? Math.max(
+            0,
+            Math.round(Number(initialBoxes || 0) * ppb + Number(initialPackets || 0))
+          )
         : Math.max(
             0,
             Math.round(
@@ -51,7 +60,7 @@ router.post('/', async (req, res, next) => {
 
     const item = await Item.create({
       name,
-      hsn,
+      hsn: (hsn || '').trim(),
       mrp: Number(mrp),
       boxRate: Number(boxRate),
       piecesPerBox: ppb,
@@ -62,12 +71,15 @@ router.post('/', async (req, res, next) => {
     });
 
     if (computedStockPieces > 0) {
+      const disp = hasBoxesOrPackets
+        ? `${Number(initialBoxes || 0)} B + ${Number(initialPackets || 0)} P`
+        : `${initialStockQty} ${initialStockUnit}`;
       await StockLog.create({
         itemId: item._id,
         itemName: item.name,
         type: 'IN',
         piecesChanged: computedStockPieces,
-        displayQty: `${initialStockQty} ${initialStockUnit}`,
+        displayQty: disp,
         previousStockPieces: 0,
         newStockPieces: computedStockPieces,
         reason: 'Opening Stock',
@@ -103,21 +115,43 @@ router.delete('/:id', async (req, res, next) => {
   }
 });
 
-// Add or adjust stock (in Boxes or Pieces)
+// Add or adjust stock (supports Boxes + Packets simultaneously, or legacy qty + unit)
 router.post('/:id/stock', async (req, res, next) => {
   try {
-    const { qty, unit = 'B', type = 'IN', reason = 'Manual Restock' } = req.body;
+    const {
+      boxes = 0,
+      packets = 0,
+      qty,
+      unit = 'B',
+      type = 'IN',
+      reason = 'Manual Restock',
+    } = req.body;
     const item = await Item.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Item not found' });
 
-    const numericQty = Number(qty);
-    if (!Number.isFinite(numericQty) || numericQty <= 0) {
-      return res.status(400).json({ error: 'Quantity must be greater than 0' });
-    }
+    const ppb = Math.max(1, item.piecesPerBox);
+    const numBoxes = Math.max(0, Number(boxes) || 0);
+    const numPackets = Math.max(0, Number(packets) || 0);
 
-    const piecesDelta = Math.round(
-      unit === 'B' ? numericQty * Math.max(1, item.piecesPerBox) : numericQty
-    );
+    let piecesDelta = 0;
+    let displayQty = '';
+
+    if (numBoxes > 0 || numPackets > 0) {
+      piecesDelta = Math.round(numBoxes * ppb + numPackets);
+      const parts = [];
+      if (numBoxes > 0) parts.push(`${numBoxes} B`);
+      if (numPackets > 0) parts.push(`${numPackets} P`);
+      displayQty = parts.join(' + ');
+    } else {
+      const numericQty = Number(qty);
+      if (!Number.isFinite(numericQty) || numericQty <= 0) {
+        return res
+          .status(400)
+          .json({ error: 'Enter at least 1 Box or 1 Packet' });
+      }
+      piecesDelta = Math.round(unit === 'B' ? numericQty * ppb : numericQty);
+      displayQty = `${numericQty} ${unit}`;
+    }
 
     const prev = item.stockPieces;
     const signedDelta = type === 'OUT' ? -piecesDelta : piecesDelta;
@@ -134,7 +168,7 @@ router.post('/:id/stock', async (req, res, next) => {
       itemName: item.name,
       type: type === 'OUT' ? 'OUT' : 'IN',
       piecesChanged: signedDelta,
-      displayQty: `${numericQty} ${unit}`,
+      displayQty,
       previousStockPieces: prev,
       newStockPieces: nextStock,
       reason,

@@ -42,7 +42,7 @@ export function calculateLineItem({
   return {
     itemId: itemDoc._id,
     name: itemDoc.name,
-    hsn: itemDoc.hsn,
+    hsn: itemDoc.hsn || '',
     mrp: Number(itemDoc.mrp),
     qty: safeQty,
     unit,

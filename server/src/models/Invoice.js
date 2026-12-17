@@ -7,7 +7,7 @@ const invoiceItemSchema = new mongoose.Schema(
       ref: 'Item',
     },
     name: { type: String, required: true },
-    hsn: { type: String, required: true },
+    hsn: { type: String, default: '' },
     mrp: { type: Number, required: true },
     qty: { type: Number, required: true, min: 0.01 },
     unit: { type: String, enum: ['P', 'B'], required: true },
