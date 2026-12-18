@@ -17,8 +17,11 @@ const ITEMS_DATA = [
   { name: 'MARIO-Rusk 120gm*42pkt', piecesPerBox: 42, mrp: 20, boxRate: 730.35, hsn: '', gstRate: 5, stockPieces: 0 },
   { name: 'MARIO-Rusk 180gm*24pkt', piecesPerBox: 24, mrp: 30, boxRate: 618.60, hsn: '', gstRate: 5, stockPieces: 0 },
   { name: 'MARIO-Rusk 225gm*26pkt', piecesPerBox: 26, mrp: 50, boxRate: 1017.17, hsn: '19054000', gstRate: 5, stockPieces: 130 },
-  { name: 'MARIO-Rusk 410gm*12pkt', piecesPerBox: 12, mrp: 70, boxRate: 618.60, hsn: '', gstRate: 5, stockPieces: 0 },
+  { name: 'MARIO-Rusk 410gm*12pkt', piecesPerBox: 12, mrp: 70, boxRate: 618.60, hsn: '19054000', gstRate: 5, stockPieces: 60 },
   { name: 'MARIO-Dunkin Rusk 360gm*16pkt', piecesPerBox: 16, mrp: 80, boxRate: 827.97, hsn: '19054000', gstRate: 5, stockPieces: 112 },
+  { name: 'MARIO-Milk Rusk 60gm*42pkt', piecesPerBox: 42, mrp: 10, boxRate: 365.56, hsn: '19054000', gstRate: 5, stockPieces: 420 },
+  { name: 'MARIO-Khus Rusk 71gm*24pkt', piecesPerBox: 24, mrp: 10, boxRate: 199.08, hsn: '19054000', gstRate: 5, stockPieces: 240 },
+  { name: 'MARIO-Milk Rusk 120gm*36pkt', piecesPerBox: 36, mrp: 20, boxRate: 626.83, hsn: '19054000', gstRate: 5, stockPieces: 360 },
 
   // PUFF
   { name: 'Mario Bakery Crispy 200gm*24pkt', piecesPerBox: 24, mrp: 50, boxRate: 967.11, hsn: '19052000', gstRate: 5, stockPieces: 48 },
@@ -29,7 +32,7 @@ const ITEMS_DATA = [
   { name: 'MARIO-Masala Noodle (36pkt*100gm)', piecesPerBox: 36, mrp: 20, boxRate: 620.70, hsn: '', gstRate: 5, stockPieces: 0 },
   { name: 'MARIO-Masala Noodle 4Family Pack-24pkt', piecesPerBox: 24, mrp: 55, boxRate: 999.31, hsn: '19023090', gstRate: 5, stockPieces: 48 },
   { name: 'MARIO-Masala Noodle (12pkt*560gm)', piecesPerBox: 12, mrp: 110, boxRate: 1033.79, hsn: '', gstRate: 5, stockPieces: 0 },
-  { name: 'Mario Tez Tadka Noodle (48pkt*75gm)', piecesPerBox: 48, mrp: 15, boxRate: 544.79, hsn: '', gstRate: 5, stockPieces: 0 },
+  { name: 'Mario Tez Tadka Noodle (48pkt*75gm)', piecesPerBox: 48, mrp: 15, boxRate: 544.79, hsn: '19023090', gstRate: 5, stockPieces: 180 },
   { name: 'Mario Tez Tadka Noodle 4Family Pack 300 gm-12pk', piecesPerBox: 12, mrp: 60, boxRate: 541.95, hsn: '19023090', gstRate: 5, stockPieces: 24 },
 
   // BISCUIT 5/-
