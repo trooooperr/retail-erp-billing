@@ -192,25 +192,25 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack, onDele
                   <th className="py-1.5 px-2 border-r border-black text-left">
                     Product
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-right w-[8%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[8%]">
                     MRP
                   </th>
                   <th className="py-1.5 px-1 border-r border-black text-center w-[11%]">
                     HSN
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-right w-[9%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[9%]">
                     Rate
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[6%]">
                     Dis
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[6%]">
                     SGST
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-right w-[6%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[6%]">
                     CGST
                   </th>
-                  <th className="py-1.5 px-1.5 text-right w-[11%]">Amount</th>
+                  <th className="py-1.5 px-1.5 text-center w-[11%]">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -230,25 +230,25 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack, onDele
                     <td className="py-1 px-2 border-r border-black font-medium uppercase">
                       {line.name}
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                       {formatCurrency(line.mrp)}
                     </td>
                     <td className="py-1 px-1 border-r border-black text-center font-mono text-[10px]">
                       {line.hsn || ''}
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                       {formatCurrency(line.boxRate ?? line.appliedRate)}
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                       {Number(line.discountPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                       {Number(line.sgstPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-right tabular-nums">
+                    <td className="py-1 px-1 border-r border-black text-center tabular-nums">
                       {Number(line.cgstPercent || 0).toFixed(2)}
                     </td>
-                    <td className="py-1 px-1.5 text-right font-semibold tabular-nums">
+                    <td className="py-1 px-1.5 text-center font-semibold tabular-nums">
                       {formatCurrency(line.lineTotal)}
                     </td>
                   </tr>
