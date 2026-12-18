@@ -150,7 +150,7 @@ export async function sendPasswordResetOtpEmail({ toEmail, username, otp }) {
       <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#0f172a;">
         <h2 style="margin-bottom:8px;">Password Reset Request</h2>
         <p style="font-size:14px;color:#475569;">
-          Use the following 6-digit OTP to reset the password for account <strong>${username}</strong>:
+          Use the following 6-digit OTP to reset your account password:
         </p>
         <div style="margin:20px 0;padding:14px 20px;background:#f1f5f9;border-radius:8px;text-align:center;font-size:28px;font-weight:bold;letter-spacing:6px;color:#0f172a;">
           ${otp}
