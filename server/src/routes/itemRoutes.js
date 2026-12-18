@@ -7,13 +7,16 @@ const router = express.Router();
 
 router.get('/', async (req, res, next) => {
   try {
-    const { search = '' } = req.query;
+    const { search = '', category = '' } = req.query;
     const query = {};
     if (search.trim()) {
       const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      query.$or = [{ name: regex }, { hsn: regex }];
+      query.$or = [{ name: regex }, { hsn: regex }, { category: regex }];
     }
-    const items = await Item.find(query).sort({ name: 1 }).lean();
+    if (category.trim() && category !== 'ALL') {
+      query.category = category.trim().toUpperCase();
+    }
+    const items = await Item.find(query).sort({ category: 1, name: 1 }).lean();
     res.json(items);
   } catch (err) {
     next(err);
@@ -24,6 +27,7 @@ router.post('/', async (req, res, next) => {
   try {
     const {
       name,
+      category = 'OTHER',
       hsn = '',
       mrp,
       boxRate,
@@ -60,6 +64,7 @@ router.post('/', async (req, res, next) => {
 
     const item = await Item.create({
       name,
+      category: (category || 'OTHER').trim().toUpperCase(),
       hsn: (hsn || '').trim(),
       mrp: Number(mrp),
       boxRate: Number(boxRate),

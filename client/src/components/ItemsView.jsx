@@ -3,8 +3,32 @@ import { Plus, Search, Pencil, Trash2, X, PackagePlus } from 'lucide-react';
 import { api } from '../api';
 import { formatCurrency, formatStock } from '../utils/format';
 
+const CATEGORY_ORDER = [
+  'RUSK',
+  'PUFF',
+  'NOODLES',
+  'BISCUIT 5/-',
+  'BISCUIT 10/-',
+  'BISCUIT 20/-',
+  'CAKE 10/-',
+  'CANDY',
+  'OTHER',
+];
+
+const CATEGORY_BADGE = {
+  RUSK: 'bg-sky-50 text-sky-800 border-sky-200',
+  PUFF: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  NOODLES: 'bg-amber-50 text-amber-800 border-amber-200',
+  'BISCUIT 5/-': 'bg-lime-50 text-lime-800 border-lime-200',
+  'BISCUIT 10/-': 'bg-blue-50 text-blue-800 border-blue-200',
+  'BISCUIT 20/-': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+  'CAKE 10/-': 'bg-orange-50 text-orange-800 border-orange-200',
+  CANDY: 'bg-teal-50 text-teal-800 border-teal-200',
+};
+
 const EMPTY_ITEM = {
   name: '',
+  category: 'RUSK',
   hsn: '',
   mrp: '',
   boxRate: '',
@@ -19,6 +43,7 @@ const EMPTY_ITEM = {
 export default function ItemsView() {
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -46,7 +71,26 @@ export default function ItemsView() {
 
   useEffect(() => {
     const timer = setTimeout(() => loadItems(search), 200);
-    return () => clearTimeout(timer);
+    const availableCategories = Array.from(
+    new Set([
+      ...CATEGORY_ORDER.filter((c) => items.some((it) => (it.category || 'OTHER') === c)),
+      ...items.map((it) => it.category || 'OTHER'),
+    ])
+  );
+
+  const visibleItems = items.filter((it) =>
+    selectedCategory === 'ALL' ? true : (it.category || 'OTHER') === selectedCategory
+  );
+
+  const groupedByCategory = availableCategories
+    .filter((cat) => selectedCategory === 'ALL' || cat === selectedCategory)
+    .map((cat) => ({
+      category: cat,
+      rows: visibleItems.filter((it) => (it.category || 'OTHER') === cat),
+    }))
+    .filter((g) => g.rows.length > 0);
+
+  return () => clearTimeout(timer);
   }, [search]);
 
   function openAdd() {
@@ -60,6 +104,7 @@ export default function ItemsView() {
     setEditingId(item._id);
     setForm({
       name: item.name || '',
+      category: item.category || 'OTHER',
       hsn: item.hsn || '',
       mrp: String(item.mrp ?? ''),
       boxRate: String(item.boxRate ?? ''),
@@ -81,6 +126,7 @@ export default function ItemsView() {
       setError('');
       const payload = {
         name: form.name,
+        category: (form.category || 'OTHER').trim().toUpperCase(),
         hsn: form.hsn,
         mrp: Number(form.mrp),
         boxRate: Number(form.boxRate),
@@ -135,6 +181,25 @@ export default function ItemsView() {
     }
   }
 
+  const availableCategories = Array.from(
+    new Set([
+      ...CATEGORY_ORDER.filter((c) => items.some((it) => (it.category || 'OTHER') === c)),
+      ...items.map((it) => it.category || 'OTHER'),
+    ])
+  );
+
+  const visibleItems = items.filter((it) =>
+    selectedCategory === 'ALL' ? true : (it.category || 'OTHER') === selectedCategory
+  );
+
+  const groupedByCategory = availableCategories
+    .filter((cat) => selectedCategory === 'ALL' || cat === selectedCategory)
+    .map((cat) => ({
+      category: cat,
+      rows: visibleItems.filter((it) => (it.category || 'OTHER') === cat),
+    }))
+    .filter((g) => g.rows.length > 0);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -153,20 +218,54 @@ export default function ItemsView() {
         </button>
       </div>
 
-      {/* Search */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-2">
-        <Search className="w-4 h-4 text-slate-400 ml-1" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search product by name or HSN..."
-          className="w-full text-sm outline-none text-slate-800 placeholder:text-slate-400"
-        />
+      {/* Search & Category Filter Pills */}
+      <div className="space-y-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-2">
+          <Search className="w-4 h-4 text-slate-400 ml-1" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search product by name, category, or HSN..."
+            className="w-full text-sm outline-none text-slate-800 placeholder:text-slate-400"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('ALL')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+              selectedCategory === 'ALL'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            All ({items.length})
+          </button>
+          {availableCategories.map((cat) => {
+            const count = items.filter((it) => (it.category || 'OTHER') === cat).length;
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {cat} ({count})
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Items Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      {/* Category-Wise Items Table */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
@@ -189,81 +288,102 @@ export default function ItemsView() {
                     Loading items...
                   </td>
                 </tr>
-              ) : items.length === 0 ? (
+              ) : groupedByCategory.length === 0 ? (
                 <tr>
                   <td colSpan="9" className="px-4 py-8 text-center text-slate-400">
                     No items found. Add your first product!
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
-                  const pieceRate = item.boxRate / Math.max(1, item.piecesPerBox);
-                  const isLow = item.stockPieces <= item.lowStockThresholdPieces;
-                  return (
-                    <tr key={item._id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {item.name}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 font-mono text-xs">
-                        {item.hsn}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">
-                        ₹{formatCurrency(item.mrp)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium text-slate-900">
-                        ₹{formatCurrency(item.boxRate)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
-                        {item.piecesPerBox} P
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
-                        ₹{formatCurrency(pieceRate)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">
-                        {item.gstRate}%
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span
-                          className={`inline-block text-xs font-medium px-2 py-0.5 rounded tabular-nums ${
-                            isLow
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          }`}
-                        >
-                          {formatStock(item.stockPieces, item.piecesPerBox)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                        <button
-                          onClick={() => {
-                            setStockModalItem(item);
-                            setStockBoxes('');
-                            setStockPackets('');
-                          }}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-800"
-                          title="Add Stock"
-                        >
-                          <PackagePlus className="w-3.5 h-3.5" />
-                          Stock
-                        </button>
-                        <button
-                          onClick={() => openEdit(item)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(item._id, item.name)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-red-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
+                groupedByCategory.map((group) => (
+                  <React.Fragment key={group.category}>
+                    <tr className="bg-slate-50/90 border-y border-slate-200">
+                      <td colSpan="9" className="px-4 py-2">
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${
+                              CATEGORY_BADGE[group.category] ||
+                              'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {group.category}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {group.rows.length} item(s)
+                          </span>
+                        </div>
                       </td>
                     </tr>
-                  );
-                })
+                    {group.rows.map((item) => {
+                      const pieceRate = item.boxRate / Math.max(1, item.piecesPerBox);
+                      const isLow = item.stockPieces <= item.lowStockThresholdPieces;
+                      return (
+                        <tr key={item._id} className="hover:bg-slate-50">
+                          <td className="px-4 py-3 font-medium text-slate-900">
+                            {item.name}
+                          </td>
+                          <td className="px-4 py-3 text-slate-600 font-mono text-xs">
+                            {item.hsn}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                            ₹{formatCurrency(item.mrp)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums font-medium text-slate-900">
+                            ₹{formatCurrency(item.boxRate)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                            {item.piecesPerBox} P
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                            ₹{formatCurrency(pieceRate)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                            {item.gstRate}%
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <span
+                              className={`inline-block text-xs font-medium px-2 py-0.5 rounded tabular-nums ${
+                                isLow
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}
+                            >
+                              {formatStock(item.stockPieces, item.piecesPerBox)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setStockModalItem(item);
+                                setStockBoxes('');
+                                setStockPackets('');
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-800"
+                              title="Add Stock"
+                            >
+                              <PackagePlus className="w-3.5 h-3.5" />
+                              Stock
+                            </button>
+                            <button
+                              onClick={() => openEdit(item)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item._id, item.name)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </React.Fragment>
+                ))
               )}
             </tbody>
           </table>
@@ -292,18 +412,40 @@ export default function ItemsView() {
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Product Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. MARIO BUTTER BISCUIT 40GM*144"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Product Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="e.g. MARIO BUTTER BISCUIT 40GM*144"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    list="item-categories-list"
+                    value={form.category}
+                    onChange={(e) =>
+                      setForm({ ...form, category: e.target.value.toUpperCase() })
+                    }
+                    placeholder="e.g. RUSK"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase"
+                  />
+                  <datalist id="item-categories-list">
+                    {CATEGORY_ORDER.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

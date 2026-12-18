@@ -8,6 +8,13 @@ const itemSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    category: {
+      type: String,
+      default: 'OTHER',
+      trim: true,
+      uppercase: true,
+      index: true,
+    },
     hsn: {
       type: String,
       default: '',
