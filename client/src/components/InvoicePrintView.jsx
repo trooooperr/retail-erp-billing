@@ -181,7 +181,7 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack, onDele
                   <th className="py-1.5 px-1 border-r border-black text-center w-[5%]">
                     Sn.
                   </th>
-                  <th className="py-1.5 px-1 border-r border-black text-center w-[8%]">
+                  <th className="py-1.5 px-1 border-r border-black text-center w-[9%]">
                     Qty.
                   </th>
                   {showFreeColumn && (
@@ -219,8 +219,8 @@ export default function InvoicePrintView({ invoice, liveSettings, onBack, onDele
                     <td className="py-1 px-1 border-r border-black text-center">
                       {index + 1}.
                     </td>
-                    <td className="py-1 px-1 border-r border-black text-center font-semibold tabular-nums">
-                      {line.qty} {line.unit}
+                    <td className="py-1 px-1 border-r border-black text-center font-semibold tabular-nums whitespace-nowrap">
+                      {line.qty} {line.unit === 'B' ? 'Box' : 'Piece'}
                     </td>
                     {showFreeColumn && (
                       <td className="py-1 px-1 border-r border-black text-center tabular-nums">
