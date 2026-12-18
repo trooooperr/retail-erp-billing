@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, Printer, Search, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Printer, Search, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { api } from '../api';
 import {
   computeLinePreview,
   formatCurrency,
   formatDateTime,
+  formatStock,
   round2,
 } from '../utils/format';
 
@@ -58,6 +59,7 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [stockPopup, setStockPopup] = useState(null);
 
   useEffect(() => {
     Promise.all([api.getDealers(), api.getItems()])
@@ -91,14 +93,30 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
   });
 
   function addProductLine(item) {
+    const stock = Number(item.stockPieces || 0);
+    const ppb = Math.max(1, Number(item.piecesPerBox) || 1);
+    const freeUnits = Number(item.defaultFree ?? 0);
+
+    if (stock <= 0 || stock < 1 + freeUnits) {
+      setStockPopup({
+        name: item.name,
+        stockText: formatStock(stock, ppb),
+        reason: 'This item is out of stock and cannot be added to the invoice.',
+      });
+      setProductDropdownOpen(false);
+      return;
+    }
+
+    const defaultUnit = stock >= ppb + freeUnits ? 'B' : 'P';
+
     setLines((prev) => [
       ...prev,
       {
         uid: `${item._id}-${Date.now()}-${Math.random()}`,
         item,
         qty: 1,
-        unit: 'B', // Default Box, toggleable to Piece (P)
-        free: item.defaultFree ?? 0,
+        unit: defaultUnit,
+        free: freeUnits,
         discountPercent: 0,
       },
     ]);
@@ -157,6 +175,22 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
     if (lines.length === 0) {
       setError('Please add at least one product to the invoice.');
       return;
+    }
+
+    for (const l of lines) {
+      const ppb = Math.max(1, Number(l.item.piecesPerBox) || 1);
+      const needed =
+        (l.unit === 'B' ? Number(l.qty || 0) * ppb : Number(l.qty || 0)) +
+        Number(l.free || 0);
+      const avail = Number(l.item.stockPieces || 0);
+      if (needed > avail) {
+        setStockPopup({
+          name: l.item.name,
+          stockText: formatStock(avail, ppb),
+          reason: `Requested ${needed} P exceeds available stock.`,
+        });
+        return;
+      }
     }
 
     try {
@@ -565,6 +599,55 @@ export default function CreateInvoiceView({ settings, onInvoiceCreated, onCancel
           </div>
         </div>
       </div>
+
+      {/* Low Stock / Out-of-Stock Popup Modal */}
+      {stockPopup && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg w-full max-w-md p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Low / Insufficient Stock
+                  </h3>
+                  <p className="text-xs text-slate-500">{stockPopup.reason}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStockPopup(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-1.5 text-sm">
+              <div>
+                <span className="text-xs text-slate-500 block">Item Name</span>
+                <span className="font-semibold text-slate-900">{stockPopup.name}</span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-500 block">Current Stock</span>
+                <span className="font-bold text-red-600">{stockPopup.stockText}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setStockPopup(null)}
+                className="px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

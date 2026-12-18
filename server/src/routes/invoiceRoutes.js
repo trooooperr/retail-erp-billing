@@ -90,6 +90,7 @@ router.post('/', async (req, res, next) => {
     const itemMap = new Map(itemDocs.map((doc) => [String(doc._id), doc]));
 
     const calculatedLines = [];
+    const requestedByItem = new Map();
     for (const reqLine of requestedItems) {
       const itemDoc = itemMap.get(String(reqLine.itemId));
       if (!itemDoc) {
@@ -99,15 +100,21 @@ router.post('/', async (req, res, next) => {
         return res.status(400).json({ error: `Invalid quantity for ${itemDoc.name}` });
       }
       const unit = reqLine.unit === 'P' ? 'P' : 'B';
-      calculatedLines.push(
-        calculateLineItem({
-          itemDoc,
-          qty: reqLine.qty,
-          unit,
-          free: reqLine.free ?? itemDoc.defaultFree ?? 0,
-          discountPercent: reqLine.discountPercent ?? 0,
-        })
-      );
+      const line = calculateLineItem({
+        itemDoc,
+        qty: reqLine.qty,
+        unit,
+        free: reqLine.free ?? itemDoc.defaultFree ?? 0,
+        discountPercent: reqLine.discountPercent ?? 0,
+      });
+      const totalWanted = (requestedByItem.get(String(itemDoc._id)) || 0) + line.totalPiecesDeducted;
+      if (totalWanted > itemDoc.stockPieces) {
+        return res.status(400).json({
+          error: `Insufficient stock for ${itemDoc.name}. Current stock: ${itemDoc.stockPieces} P`,
+        });
+      }
+      requestedByItem.set(String(itemDoc._id), totalWanted);
+      calculatedLines.push(line);
     }
 
     const subTotal = round2(
